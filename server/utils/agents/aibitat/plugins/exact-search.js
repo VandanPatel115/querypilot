@@ -13,7 +13,7 @@ const exactSearch = {
           super: aibitat,
           name: this.name,
           description:
-            "Searches the workspace documents for an exact keyword, ID, or phrase, bypassing standard semantic search. Best for incident numbers, IDs, and exact terms.",
+            "Searches the workspace documents for an EXACT keyword, ID, or phrase, bypassing standard semantic search. Best for specific incident numbers (e.g. INC-123), IDs, and exact terms. DO NOT use this tool for finding 'similar' items, general questions, or semantic search. If the user asks for 'similar' incidents or concepts, you MUST use the 'rag-memory' tool instead.",
           examples: [
             {
               prompt: "Find documents mentioning INC-12345",
@@ -55,13 +55,19 @@ const exactSearch = {
                 return "Could not determine the current workspace.";
               }
 
-              const maxResults = workspace?.topN ? Math.min(workspace.topN, 6) : 4;
+              const maxResults = workspace?.topN
+                ? Math.min(workspace.topN, 6)
+                : 4;
               let results = [];
 
               if (vectorDB.name === "LanceDb") {
                 const { client } = await vectorDB.connect();
-                const tableExists = await vectorDB.namespaceExists(client, workspace.slug);
-                if (!tableExists) return "No documents found in this workspace to search.";
+                const tableExists = await vectorDB.namespaceExists(
+                  client,
+                  workspace.slug
+                );
+                if (!tableExists)
+                  return "No documents found in this workspace to search.";
                 const table = await client.openTable(workspace.slug);
                 results = await table
                   .query()
@@ -70,8 +76,12 @@ const exactSearch = {
                   .toArray();
               } else if (vectorDB.name === "QDrant") {
                 const { client } = await vectorDB.connect();
-                const namespaceExists = await vectorDB.namespaceExists(client, workspace.slug);
-                if (!namespaceExists) return "No documents found in this workspace to search.";
+                const namespaceExists = await vectorDB.namespaceExists(
+                  client,
+                  workspace.slug
+                );
+                if (!namespaceExists)
+                  return "No documents found in this workspace to search.";
 
                 let matchedPoints = [];
                 // 1. Try Qdrant full-text search match filter
@@ -91,7 +101,10 @@ const exactSearch = {
                   let nextOffset = null;
                   let totalScanned = 0;
                   const queryLower = query.toLowerCase();
-                  while (matchedPoints.length < maxResults && totalScanned < 1000) {
+                  while (
+                    matchedPoints.length < maxResults &&
+                    totalScanned < 1000
+                  ) {
                     const scroll = await client.scroll(workspace.slug, {
                       limit: 100,
                       offset: nextOffset,
@@ -138,10 +151,12 @@ const exactSearch = {
               );
 
               // Add clean citations (strip heavy vectors and internal fields)
-              const sources = results.map(({ vector: _v, _distance: _d, ...rest }) => ({
-                ...rest,
-                score: 1.0, // Exact match
-              }));
+              const sources = results.map(
+                ({ vector: _v, _distance: _d, ...rest }) => ({
+                  ...rest,
+                  score: 1.0, // Exact match
+                })
+              );
 
               if (typeof this.super.addCitation === "function") {
                 this.super.addCitation(sources);
