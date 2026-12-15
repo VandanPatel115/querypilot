@@ -9,19 +9,20 @@ import UserRow from "./UserRow";
 import useUser from "@/hooks/useUser";
 import NewUserModal from "./NewUserModal";
 import { useModal } from "@/hooks/useModal";
-import ModalWrapper from "@/components/ModalWrapper";
+import Modal from "@/components/lib/Modal";
 import CTAButton from "@/components/lib/CTAButton";
 import Toggle from "@/components/lib/Toggle";
+import { CustomRoleHint } from "@/components/RoleSelect";
 
 export default function AdminUsers() {
   const { isOpen, openModal, closeModal } = useModal();
 
   return (
-    <div className="w-screen h-screen overflow-hidden bg-theme-bg-container flex">
+    <div className="w-screen h-screen overflow-hidden bg-zinc-950 light:bg-slate-50 flex">
       <Sidebar />
       <div
         style={{ height: isMobile ? "100%" : "calc(100% - 32px)" }}
-        className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-theme-bg-secondary w-full h-full overflow-y-scroll p-4 md:p-0"
+        className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-zinc-900 light:bg-white w-full h-full overflow-y-scroll p-4 md:p-0"
       >
         <div className="flex flex-col w-full px-1 md:pl-6 md:pr-[50px] md:py-6 py-16">
           <div className="w-full flex flex-col gap-y-1 pb-6 border-white/10 border-b-2">
@@ -48,9 +49,9 @@ export default function AdminUsers() {
             <UsersContainer />
           </div>
         </div>
-        <ModalWrapper isOpen={isOpen}>
+        <Modal isOpen={isOpen} onClose={closeModal}>
           <NewUserModal closeModal={closeModal} />
-        </ModalWrapper>
+        </Modal>
       </div>
     </div>
   );
@@ -60,11 +61,16 @@ function UsersContainer() {
   const { user: currUser } = useUser();
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
 
   useEffect(() => {
     async function fetchUsers() {
-      const _users = await Admin.users();
+      const [_users, _roles] = await Promise.all([
+        Admin.users(),
+        Admin.roles(),
+      ]);
       setUsers(_users);
+      setRoles(_roles);
       setLoading(false);
     }
     fetchUsers();
@@ -104,7 +110,12 @@ function UsersContainer() {
       </thead>
       <tbody>
         {users.map((user) => (
-          <UserRow key={user.id} currUser={currUser} user={user} />
+          <UserRow
+            key={user.id}
+            currUser={currUser}
+            user={user}
+            roles={roles}
+          />
         ))}
       </tbody>
     </table>
@@ -127,12 +138,21 @@ const ROLE_HINT = {
   ],
 };
 
-export function RoleHintDisplay({ role }) {
+/**
+ * What a role lets a user do. For a custom role, pass the roles list so its
+ * permissions can be listed.
+ */
+export function RoleHintDisplay({ role, roles = [] }) {
+  const customRole = ROLE_HINT[role]
+    ? null
+    : roles.find((item) => item.name === role && item.permissions);
+  if (customRole) return <CustomRoleHint role={customRole} />;
+
   return (
     <div className="flex flex-col gap-y-1 py-1 pb-4">
       <p className="text-sm font-medium text-theme-text-primary">Permissions</p>
       <ul className="flex flex-col gap-y-1 list-disc px-4">
-        {ROLE_HINT[role ?? "default"].map((hints, i) => {
+        {(ROLE_HINT[role] ?? ROLE_HINT.default).map((hints, i) => {
           return (
             <li key={i} className="text-xs text-theme-text-secondary">
               {hints}
@@ -147,7 +167,7 @@ export function RoleHintDisplay({ role }) {
 export function MessageLimitInput({ enabled, limit, updateState, role }) {
   if (role === "admin") return null;
   return (
-    <div className="mt-4 mb-8">
+    <div>
       <Toggle
         size="md"
         variant="horizontal"
@@ -163,7 +183,7 @@ export function MessageLimitInput({ enabled, limit, updateState, role }) {
       />
       {enabled && (
         <div className="mt-4">
-          <label className="text-white text-sm font-semibold block mb-4">
+          <label className="text-zinc-50 light:text-slate-700 text-sm font-semibold block mb-4">
             Message limit per day
           </label>
           <div className="relative mt-2">
@@ -178,7 +198,7 @@ export function MessageLimitInput({ enabled, limit, updateState, role }) {
               }}
               value={limit}
               min={1}
-              className="border-none bg-theme-settings-input-bg text-white placeholder:text-theme-settings-input-placeholder text-sm rounded-lg focus:outline-primary-button active:outline-primary-button outline-none block w-full p-2.5"
+              className="w-full h-[34px] px-3.5 text-sm rounded-lg outline-none bg-zinc-800 border border-zinc-800 text-zinc-100 placeholder:text-zinc-400 light:bg-white light:border-slate-300 light:text-slate-900 light:placeholder:text-slate-400 focus:border-sky-500 light:focus:border-sky-500"
             />
           </div>
         </div>

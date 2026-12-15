@@ -3,7 +3,7 @@
   "info": {
     "version": "1.0.0",
     "title": "AnythingLLM Developer API",
-    "description": "API endpoints that enable programmatic reading, writing, and updating of your AnythingLLM instance. UI supplied by Swagger.io."
+    "description": "API endpoints that enable programmatic reading, writing, and updating of your AnythingLLM instance. UI supplied by Swagger.io.\n\nAPI keys are either full access or hold one or more scopes: chat (chat with workspaces and in threads, start threads, read chat history), workspace (update or delete workspaces, their documents and their threads), documents (the shared document store and uploads), openai (the OpenAI compatible endpoints, including chat completions with the key's workspaces), embeds, mcp (list, start, stop and remove MCP servers and toggle their tools), users (users, invites and workspace membership) and sso (issue login tokens). A key made before scopes existed is a full access key. A scoped key can also be limited to specific workspaces. A limited key with the documents scope can only upload with addToWorkspaces naming its own workspaces, cannot call the other document endpoints, and can only embed documents one of its workspaces already holds. The mcp, users and sso scopes act on the whole instance and are not narrowed by that limit. An sso key can issue a login token for any user, including an admin, so treat it like a full access key. Only a full access key can create, change or delete an admin, or add or edit an MCP server. Any endpoint not covered by a scope needs a full access key, and a key used outside of its scopes receives a 403. GET /v1/auth returns the scopes and workspaces of the key."
   },
   "servers": [
     {
@@ -16,7 +16,7 @@
         "tags": [
           "Authentication"
         ],
-        "description": "Verify the attached Authentication header contains a valid API token.",
+        "description": "Verify the attached Authentication header contains a valid API token. Returns the scopes the key holds and the workspaces it is limited to. `workspaces` is null when the key can access every workspace.",
         "parameters": [],
         "responses": {
           "200": {
@@ -26,7 +26,18 @@
                 "schema": {
                   "type": "object",
                   "example": {
-                    "authenticated": true
+                    "authenticated": true,
+                    "scopes": [
+                      "chat",
+                      "documents"
+                    ],
+                    "workspaces": [
+                      {
+                        "id": 1,
+                        "name": "My workspace",
+                        "slug": "my-workspace"
+                      }
+                    ]
                   }
                 }
               }
@@ -1063,7 +1074,7 @@
         "tags": [
           "Documents"
         ],
-        "description": "Upload a valid URL for AnythingLLM to scrape and prepare for embedding. Optionally, specify a comma-separated list of workspace slugs to embed the document into post-upload.",
+        "description": "Upload a valid URL for AnythingLLM to scrape and prepare for embedding. The link property can be a single URL string or an array of URL strings. Optionally, specify a comma-separated list of workspace slugs to embed the document into post-upload.",
         "parameters": [],
         "responses": {
           "200": {
@@ -1119,7 +1130,7 @@
           }
         },
         "requestBody": {
-          "description": "Link of web address to be scraped and optionally a comma-separated list of workspace slugs to embed the document into post-upload, and optional metadata.",
+          "description": "Link of web address to be scraped and optionally a comma-separated list of workspace slugs to embed the document into post-upload, and optional metadata. The link property also accepts an array of links to process in a single request.",
           "required": true,
           "content": {
             "application/json": {
@@ -1233,7 +1244,7 @@
         "tags": [
           "Documents"
         ],
-        "description": "List of all locally-stored documents in instance",
+        "description": "List of all locally-stored documents in instance. Optionally, pass ?folder=name to fetch the contents of a single folder, paginated with offset and limit (limit=all returns every document in that folder).",
         "parameters": [],
         "responses": {
           "200": {
@@ -1288,7 +1299,7 @@
         "tags": [
           "Documents"
         ],
-        "description": "Get all documents stored in a specific folder.",
+        "description": "Get all documents stored in a specific folder. Returns every document by default; pass offset and limit to paginate.",
         "parameters": [
           {
             "name": "folderName",
@@ -1298,6 +1309,24 @@
               "type": "string"
             },
             "description": "Name of the folder to retrieve documents from"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of documents to skip. Defaults to 0.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Max documents to return, capped at 1000. Defaults to all, which returns every document in the folder.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1552,6 +1581,9 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request"
+          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -1669,6 +1701,9 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request"
+          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -1714,7 +1749,7 @@
         "tags": [
           "Documents"
         ],
-        "description": "Download a file generated by an agent skill (e.g., PDF, DOCX, XLSX, PPTX). The filename is returned in the `outputs` array of a chat response when an agent generates a file. Use the `storageFilename` value from that response to download the file.",
+        "description": "Download a file generated by an agent skill (e.g., PDF, DOCX, XLSX, PPTX) or a generated image (img-*.png). The filename is returned in the `outputs` array of a chat response when an agent generates a file or image. Use the `storageFilename` value from that response to download the file.",
         "parameters": [
           {
             "name": "filename",
@@ -1781,6 +1816,83 @@
           },
           "500": {
             "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{slugString(request.params.slug)})}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{slugString(request.params.workspaceSlug)})}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{idNumber(request.params.workspaceId)})}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{slugString(bodyField(request}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{uuidString(request.params.embedUuid)}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{slugString(request.params.threadSlug)}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{idNumber(request.params.id)});if(!user)returndeny(404}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
           }
         }
       }
@@ -1996,9 +2108,6 @@
           "200": {
             "description": "OK"
           },
-          "400": {
-            "description": "Bad Request"
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -2061,9 +2170,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "403": {
             "description": "Forbidden",
@@ -2173,9 +2279,6 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request"
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -2238,9 +2341,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "403": {
             "description": "Forbidden",
@@ -2314,7 +2414,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "Document not found"
+            "description": "Workspace or document not found"
           },
           "500": {
             "description": "Internal Server Error"
@@ -2856,7 +2956,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Documents removed successfully.",
+            "description": "Request processed. A 200 response does not confirm that each specified document existed or was removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2889,7 +2989,7 @@
           }
         },
         "requestBody": {
-          "description": "Array of document names to be removed permanently.",
+          "description": "Pass each document path as folder/filename.json, including the folder and file extension.",
           "required": true,
           "content": {
             "application/json": {
@@ -2949,9 +3049,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "403": {
             "description": "Forbidden",
@@ -3049,9 +3146,6 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found"
-          },
           "500": {
             "description": "Internal Server Error"
           }
@@ -3098,9 +3192,6 @@
         "responses": {
           "200": {
             "description": "Thread deleted successfully"
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "403": {
             "description": "Forbidden",
@@ -3193,9 +3284,6 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found"
-          },
           "500": {
             "description": "Internal Server Error"
           }
@@ -3269,9 +3357,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found"
           },
           "500": {
             "description": "Internal Server Error"
@@ -3524,9 +3609,6 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found"
-          },
           "500": {
             "description": "Internal Server Error"
           }
@@ -3603,9 +3685,6 @@
           "400": {
             "description": "Bad Request"
           },
-          "401": {
-            "description": "Unauthorized"
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -3654,6 +3733,83 @@
                 "temperature": 0.7
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/openai/images/generations": {
+      "post": {
+        "tags": [
+          "OpenAI Compatible Endpoints"
+        ],
+        "description": "Generate or edit an image using the system-configured image generation provider. Send a multipart/form-data request with a \"prompt\" field and an optional \"size\" field. To edit an existing image, attach one or more files as \"image_references\" — when present, the request is automatically routed to the provider image editing endpoint. Returns the image as a base64 PNG. If the provider does not support reference images (e.g. Ollama), the request fails with a descriptive error.",
+        "parameters": [
+          {
+            "name": "prompt",
+            "in": "formData",
+            "description": "Text prompt describing the image to generate or the edit to apply.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "in": "formData",
+            "description": "Image dimensions (e.g. 1024x1024). Defaults to the system IMAGE_GEN_SIZE_PREF setting.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "image_references",
+            "in": "formData",
+            "description": "Optional reference image file(s) for editing. When provided, the request is routed to the edit endpoint instead of generation.",
+            "required": false,
+            "schema": {
+              "type": "file"
+            }
+          },
+          {
+            "name": "response_format",
+            "in": "formData",
+            "description": "Response format: b64_json (default) returns base64-encoded image data in JSON, blob returns the raw image bytes with content-type image/png.",
+            "required": false,
+            "default": "b64_json",
+            "enum": [
+              "b64_json",
+              "blob"
+            ],
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
           }
         }
       }
@@ -4002,9 +4158,6 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request"
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -4178,6 +4331,470 @@
           },
           "404": {
             "description": "Embed not found"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/v1/mcp-servers": {
+      "get": {
+        "tags": [
+          "MCP Servers"
+        ],
+        "description": "List all MCP servers in the config file with their status, config, and available tools. Will boot servers that have not been started yet.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "servers": [
+                      {
+                        "name": "my-mcp-server",
+                        "config": {
+                          "command": "npx",
+                          "args": [
+                            "-y",
+                            "@example/mcp-server"
+                          ],
+                          "anythingllm": {
+                            "suppressedTools": []
+                          }
+                        },
+                        "running": true,
+                        "tools": [
+                          {
+                            "name": "do-thing",
+                            "description": "Does a thing",
+                            "inputSchema": {}
+                          }
+                        ],
+                        "error": null,
+                        "process": {
+                          "pid": 12345
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/v1/mcp-servers/new": {
+      "post": {
+        "tags": [
+          "MCP Servers"
+        ],
+        "description": "Add a new MCP server to the config file and start it. The server is saved even if it fails to start - check `running` and `startError` in the response.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "success": true,
+                    "error": null,
+                    "running": true,
+                    "startError": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "success": false,
+                    "error": "MCP server my-mcp-server already exists in config file.",
+                    "running": false,
+                    "startError": null
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "requestBody": {
+          "description": "Name of the new server and its definition, in the same shape as an entry under mcpServers in the MCP config file.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "my-mcp-server",
+                "config": {
+                  "command": "npx",
+                  "args": [
+                    "-y",
+                    "@example/mcp-server"
+                  ],
+                  "env": {
+                    "API_KEY": "secret"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mcp-servers/reload": {
+      "post": {
+        "tags": [
+          "MCP Servers"
+        ],
+        "description": "Stop all MCP servers and boot them again from the config file.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "servers": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/v1/mcp-servers/{name}/update": {
+      "post": {
+        "tags": [
+          "MCP Servers"
+        ],
+        "description": "Replace the definition of an existing MCP server and restart it. The config fully replaces the old one - include the `anythingllm` block to keep settings like suppressedTools.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Name of the MCP server in the config file."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "success": true,
+                    "error": null,
+                    "running": true,
+                    "startError": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "success": false,
+                    "error": "MCP server my-mcp-server not found in config file.",
+                    "running": false,
+                    "startError": null
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "config": {
+                  "type": "streamable",
+                  "url": "https://example.com/mcp",
+                  "headers": {
+                    "Authorization": "Bearer token"
+                  },
+                  "anythingllm": {
+                    "suppressedTools": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mcp-servers/{name}/toggle": {
+      "post": {
+        "tags": [
+          "MCP Servers"
+        ],
+        "description": "Stop the MCP server if it is running, otherwise start it.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Name of the MCP server in the config file."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "success": true,
+                    "error": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/v1/mcp-servers/{name}/toggle-tool": {
+      "post": {
+        "tags": [
+          "MCP Servers"
+        ],
+        "description": "Enable or disable a single tool of an MCP server. Disabled tools are not given to agents.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Name of the MCP server in the config file."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "success": true,
+                    "error": null,
+                    "suppressedTools": [
+                      "do-thing"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "toolName": "do-thing",
+                "enabled": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mcp-servers/{name}": {
+      "delete": {
+        "tags": [
+          "MCP Servers"
+        ],
+        "description": "Stop the MCP server and remove it from the config file.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Name of the MCP server in the config file."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {
+                    "success": true,
+                    "error": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidAPIKey"
+                }
+              }
+            }
           },
           "500": {
             "description": "Internal Server Error"

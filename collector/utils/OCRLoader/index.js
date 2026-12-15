@@ -63,9 +63,60 @@ class OCRLoader {
   }
 
   /**
+   * Starts a Tesseract worker with this loader's languages, downloading the
+   * language data into the cache if it is missing.
+   * @returns {Promise<import("tesseract.js").Worker>}
+   * @throws {Error} When the language data cannot be downloaded or loaded.
+   */
+  async #startWorker() {
+    const { createWorker, OEM } = require("tesseract.js");
+    // createWorker never settles if its own language load fails, so start the
+    // worker without languages and load them with reinitialize, which rejects.
+    // The no-op errorHandler stops tesseract.js from also rethrowing the error.
+    const worker = await createWorker([], OEM.LSTM_ONLY, {
+      cachePath: this.cacheDir,
+      errorHandler: () => {},
+    });
+    try {
+      await worker.reinitialize(this.language, OEM.LSTM_ONLY);
+      return worker;
+    } catch (error) {
+      // After a failed init tesseract.js still posts a resolve for the job it
+      // already rejected, which crashes its message handler. Detach it first.
+      worker.worker.removeAllListeners("message");
+      await worker.terminate();
+      throw new Error(
+        `Could not load OCR language data (${this.language.join(", ")}): ${
+          error?.message ?? error
+        }`
+      );
+    }
+  }
+
+  /**
+   * Starts `count` workers. If any fails to start, the others are terminated
+   * and that error is thrown.
+   * @param {number} count
+   * @returns {Promise<import("tesseract.js").Worker[]>}
+   */
+  async #startWorkerPool(count) {
+    const results = await Promise.allSettled(
+      Array.from({ length: count }, () => this.#startWorker())
+    );
+    const workers = results
+      .filter((result) => result.status === "fulfilled")
+      .map((result) => result.value);
+    if (workers.length === count) return workers;
+
+    await Promise.all(workers.map((worker) => worker.terminate()));
+    throw results.find((result) => result.status === "rejected").reason;
+  }
+
+  /**
    * Loads a PDF file and returns an array of documents.
    * This function is reserved to parsing for SCANNED documents - digital documents are not supported in this function
    * @returns {Promise<{pageContent: string, metadata: object}[]>} An array of documents with page content and metadata.
+   * @throws {Error} When the OCR language data cannot be loaded.
    */
   async ocrPDF(
     filePath,
@@ -85,7 +136,11 @@ class OCRLoader {
     const pdfjs = await import("pdf-parse/lib/pdf.js/v2.0.550/build/pdf.js");
     let buffer = fs.readFileSync(filePath);
 
-    const pdfDocument = await pdfjs.getDocument({ data: buffer });
+    // Small files are read into a slice of Node's shared buffer pool, and this
+    // pdf.js version ignores the slice's offset, so pass it a standalone copy.
+    const pdfDocument = await pdfjs.getDocument({
+      data: new Uint8Array(buffer),
+    });
 
     const documents = [];
     const meta = await pdfDocument.getMetadata().catch(() => null);
@@ -108,20 +163,11 @@ class OCRLoader {
     });
     await pdfSharp.init();
 
-    const { createWorker, OEM } = require("tesseract.js");
     const BATCH_SIZE = batchSize;
     const MAX_EXECUTION_TIME = maxExecutionTime;
     const NUM_WORKERS = maxWorkers ?? Math.min(os.cpus().length, 4);
     const totalPages = pdfDocument.numPages;
-    const workerPool = await Promise.all(
-      Array(NUM_WORKERS)
-        .fill(0)
-        .map(() =>
-          createWorker(this.language, OEM.LSTM_ONLY, {
-            cachePath: this.cacheDir,
-          })
-        )
-    );
+    const workerPool = await this.#startWorkerPool(NUM_WORKERS);
 
     const startTime = Date.now();
     try {
@@ -168,6 +214,7 @@ class OCRLoader {
               );
               const page = await pdfDocument.getPage(pageNum);
               const imageBuffer = await pdfSharp.pageToBuffer({ page });
+              page.cleanup();
               if (!imageBuffer) continue;
               const { data } = await worker.recognize(imageBuffer, {}, "text");
               this.log(
@@ -216,11 +263,11 @@ class OCRLoader {
    * @param {string} filePath - The path to the image file.
    * @param {Object} options - The options for the OCR.
    * @param {number} options.maxExecutionTime - The maximum execution time of the OCR in milliseconds.
-   * @returns {Promise<string>} The OCRed text.
+   * @returns {Promise<string|null>} The OCRed text, or null if OCR failed.
+   * @throws {Error} When the OCR language data cannot be loaded.
    */
   async ocrImage(filePath, { maxExecutionTime = 300_000 } = {}) {
     let content = "";
-    let worker = null;
     if (
       !filePath ||
       !fs.existsSync(filePath) ||
@@ -231,13 +278,10 @@ class OCRLoader {
     }
 
     const documentTitle = path.basename(filePath);
+    this.log(`Starting OCR of ${documentTitle}`);
+    const worker = await this.#startWorker();
     try {
-      this.log(`Starting OCR of ${documentTitle}`);
       const startTime = Date.now();
-      const { createWorker, OEM } = require("tesseract.js");
-      worker = await createWorker(this.language, OEM.LSTM_ONLY, {
-        cachePath: this.cacheDir,
-      });
 
       // Race the timeout with the OCR
       const timeoutPromise = new Promise((_, reject) => {
@@ -267,11 +311,70 @@ class OCRLoader {
       this.log(`Error: ${e.message}`);
       return null;
     } finally {
-      //eslint-disable-next-line
-      if (!worker) return;
       await worker.terminate();
     }
   }
+}
+
+/**
+ * pdf.js ImageKind.GRAYSCALE_1BPP. Packed 1-bit rows are ceil(width/8) bytes.
+ * @type {number}
+ */
+const PDFJS_GRAYSCALE_1BPP = 1;
+
+/**
+ * Unpack pdf.js packed 1-bit DeviceGray into 8-bit grayscale Sharp can ingest.
+ * Bit 1 is white, bit 0 is black (PDF DeviceGray).
+ *
+ * @param {Buffer|Uint8Array} packed
+ * @param {number} width
+ * @param {number} height
+ * @returns {Buffer|null}
+ */
+function unpackPackedGray1Bpp(packed, width, height) {
+  if (!packed || width <= 0 || height <= 0) return null;
+  const rowBytes = Math.ceil(width / 8);
+  if (packed.length < rowBytes * height) return null;
+
+  const out = Buffer.alloc(width * height);
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * rowBytes;
+    for (let x = 0; x < width; x++) {
+      const byte = packed[rowStart + (x >> 3)];
+      const bit = (byte >> (7 - (x & 7))) & 1;
+      out[y * width + x] = bit ? 255 : 0;
+    }
+  }
+  return out;
+}
+
+/**
+ * Build a Sharp `raw` input from a pdf.js image object.
+ * Copies the source buffer so concurrent OCR workers cannot share backing memory.
+ * 1-bit CCITT/bitonal scans (issue #6118) are expanded to 8-bit gray.
+ *
+ * @param {{width?: number, height?: number, data?: ArrayLike<number>, kind?: number}} img
+ * @returns {{data: Buffer, width: number, height: number, channels: number}|null}
+ */
+function toSharpRawInput(img) {
+  const width = img?.width;
+  const height = img?.height;
+  if (!width || !height || !img.data) return null;
+
+  const src = Buffer.from(img.data);
+  const isPacked1Bpp =
+    img.kind === PDFJS_GRAYSCALE_1BPP ||
+    src.length === Math.ceil(width / 8) * height;
+
+  if (isPacked1Bpp) {
+    const unpacked = unpackPackedGray1Bpp(src, width, height);
+    if (!unpacked) return null;
+    return { data: unpacked, width, height, channels: 1 };
+  }
+
+  const channels = src.length / width / height;
+  if (![1, 2, 3, 4].includes(channels)) return null;
+  return { data: src, width, height, channels };
 }
 
 /**
@@ -313,14 +416,14 @@ class PDFSharp {
 
           const name = ops.argsArray[i][0];
           const img = await page.objs.get(name);
-          const { width, height } = img;
-          const size = img.data.length;
-          const channels = size / width / height;
+          const raw = toSharpRawInput(img);
+          if (!raw) continue;
+          const { data, width, height, channels } = raw;
           const targetDPI = 70;
           const targetWidth = Math.floor(width * (targetDPI / 72));
           const targetHeight = Math.floor(height * (targetDPI / 72));
 
-          const image = this.sharp(img.data, {
+          const image = this.sharp(data, {
             raw: { width, height, channels },
             density: targetDPI,
           })
@@ -352,4 +455,6 @@ class PDFSharp {
   }
 }
 
+OCRLoader.toSharpRawInput = toSharpRawInput;
+OCRLoader.unpackPackedGray1Bpp = unpackPackedGray1Bpp;
 module.exports = OCRLoader;

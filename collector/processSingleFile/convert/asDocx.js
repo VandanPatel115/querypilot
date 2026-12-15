@@ -1,6 +1,4 @@
 const { v4 } = require("uuid");
-const mammoth = require("mammoth");
-const TurndownService = require("turndown");
 const {
   createdDate,
   trashFile,

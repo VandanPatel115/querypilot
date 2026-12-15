@@ -2,16 +2,22 @@ const { ModelRouterService } = require("../../router");
 const { getLLMProvider } = require("../../helpers");
 
 class AnythingLLMModelRouter {
-  constructor(workspace, embedder = null) {
+  /**
+   * @param {Object} workspace
+   * @param {Object|null} embedder
+   * @param {number|string|null} temperature - Per-request temperature override (defaults to the workspace setting)
+   */
+  constructor(workspace, embedder = null, temperature = null) {
     this.className = "AnythingLLMModelRouter";
     this.workspace = workspace;
     this.embedder = embedder;
+    this.temperature = temperature ?? workspace?.openAiTemp;
     this.routerService = ModelRouterService.getInstance();
     this.router = null;
     this.resolvedRoute = null;
     this._routeKey = null;
+    this._routeState = null;
     this.delegateProvider = null;
-    this.defaultTemp = 0.7;
     this.routerService.log(
       `Initialized for workspace "${workspace?.name || workspace?.slug}"`
     );
@@ -31,11 +37,12 @@ class AnythingLLMModelRouter {
    * @param {Object} opts - { user, thread }
    */
   async resolve(context = {}, { user = null, thread = null } = {}) {
-    this.router = await this.routerService.resolveRouterForWorkspace(
+    const resolved = await this.routerService.resolveRouterForWorkspace(
       this.workspace
     );
-    if (!this.router)
-      throw new Error("No model router found for this workspace.");
+    if (!resolved) throw new Error("No model router found for this workspace.");
+    this.router = resolved.router;
+    this._routeState = resolved.state;
 
     const rules = this.router.rules || [];
     const stickyMs = (this.router.cooldown_seconds ?? 300) * 1000;
@@ -54,13 +61,18 @@ class AnythingLLMModelRouter {
     );
     if (calcResult) {
       this.resolvedRoute = calcResult;
-      this.routerService.setStickyRoute(this._routeKey, calcResult);
+      this.routerService.setStickyRoute(
+        this._routeState,
+        this._routeKey,
+        calcResult
+      );
       this.#finalize();
       return;
     }
 
     // Step 2: LLM rules (cached to avoid expensive re-classification)
     const { route: llmResult } = await this.routerService.evaluateLLMRules(
+      this._routeState,
       this._routeKey,
       rules,
       context,
@@ -69,13 +81,21 @@ class AnythingLLMModelRouter {
     );
     if (llmResult) {
       this.resolvedRoute = llmResult;
-      this.routerService.setStickyRoute(this._routeKey, llmResult);
+      this.routerService.setStickyRoute(
+        this._routeState,
+        this._routeKey,
+        llmResult
+      );
       this.#finalize();
       return;
     }
 
     // Step 3: No rule matched — check sticky route
-    const sticky = this.routerService.getStickyRoute(this._routeKey, stickyMs);
+    const sticky = this.routerService.getStickyRoute(
+      this._routeState,
+      this._routeKey,
+      stickyMs
+    );
     if (sticky) {
       this.resolvedRoute = sticky;
       this.routerService.log(
@@ -100,10 +120,55 @@ class AnythingLLMModelRouter {
   }
 
   #finalize() {
-    this.delegateProvider = getLLMProvider({
-      provider: this.resolvedRoute.provider,
-      model: this.resolvedRoute.model,
-    });
+    this.delegateProvider = this._instrumentProvider(
+      getLLMProvider({
+        provider: this.resolvedRoute.provider,
+        model: this.resolvedRoute.model,
+        temperature: this.temperature,
+      })
+    );
+  }
+
+  /**
+   * Every chat flow ends inference through one of two methods on the connector -
+   * `handleStream` once the stream is drained, or `getChatCompletion` when it
+   * resolves. Wrapping them means the cooldown is measured from the end of the
+   * reply without any caller needing to know the router exists.
+   * @param {BaseLLMProvider} provider
+   * @returns {BaseLLMProvider} the same instance, with both methods wrapped
+   */
+  _instrumentProvider(provider) {
+    for (const method of ["getChatCompletion", "handleStream"]) {
+      if (typeof provider?.[method] !== "function") continue;
+      const original = provider[method].bind(provider);
+      provider[method] = async (...args) => {
+        try {
+          return await original(...args);
+        } finally {
+          this.onInferenceComplete();
+        }
+      };
+    }
+    return provider;
+  }
+
+  /**
+   * Re-stamp the sticky route when inference stops so the cooldown window is
+   * measured from the end of the response, not from rule detection. Without
+   * this a long reply eats its own cooldown and the next message can reroute.
+   *
+   * Chat flows get this automatically via the wrapped delegate provider (see
+   * `#finalize`). Agent flows call it from the `model-router-cooldown` plugin,
+   * since aibitat instantiates its own providers from the resolved route.
+   */
+  onInferenceComplete() {
+    if (!this._routeKey || !this.resolvedRoute || this.resolvedRoute.isFallback)
+      return;
+    this.routerService.setStickyRoute(
+      this._routeState,
+      this._routeKey,
+      this.resolvedRoute
+    );
   }
 
   get routingMetadata() {

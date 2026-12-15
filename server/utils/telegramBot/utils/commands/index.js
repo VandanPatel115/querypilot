@@ -120,6 +120,29 @@ const BOT_COMMANDS = [
   },
 ];
 
+/**
+ * Build the pattern that matches a command at the start of a message, with an
+ * optional @botname suffix, followed by whitespace or the end of the text.
+ * Slashes elsewhere in a message, such as in a pasted URL, do not match.
+ * @param {string} command - The command name, without the leading slash.
+ * @returns {RegExp}
+ */
+function commandPattern(command) {
+  return new RegExp(`^\\/${command}(?:@\\w+)?(?:\\s|$)`);
+}
+
+/**
+ * Check if a message runs one of the bot's commands. Other messages that start
+ * with a slash, such as slash command presets, are sent to the chat.
+ * @param {string} text - The message text.
+ * @returns {boolean}
+ */
+function isBotCommand(text = "") {
+  return BOT_COMMANDS.some(({ command }) => commandPattern(command).test(text));
+}
+
 module.exports = {
   BOT_COMMANDS,
+  commandPattern,
+  isBotCommand,
 };

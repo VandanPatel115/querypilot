@@ -1,5 +1,6 @@
 const { v4: uuidv4 } = require("uuid");
 const { getVectorDbClass, resolveProviderConnector } = require("../helpers");
+const { addChatCostToMetrics } = require("../helpers/modelPricing");
 const { chatPrompt, sourceIdentifier } = require("./index");
 const { EmbedChats } = require("../../models/embedChats");
 const {
@@ -7,6 +8,25 @@ const {
   writeResponseChunk,
 } = require("../helpers/chat/responses");
 const { DocumentManager } = require("../DocumentManager");
+const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
+
+// Replies that are still streaming. A reply is only stored once its stream ends,
+// which can be after the visitor reset the session it belongs to.
+const activeReplies = new Set();
+
+/**
+ * Flags the replies still streaming for a session so they are stored as
+ * invalidated history instead of reappearing after a reset.
+ * @param {number} embedId
+ * @param {string} sessionId
+ */
+function invalidateActiveReplies(embedId, sessionId) {
+  for (const reply of activeReplies) {
+    if (reply.embedId !== Number(embedId)) continue;
+    if (reply.sessionId !== String(sessionId)) continue;
+    reply.include = false;
+  }
+}
 
 async function streamChatWithForEmbed(
   response,
@@ -25,14 +45,17 @@ async function streamChatWithForEmbed(
   const chatModel = embed.allow_model_override ? modelOverride : null;
 
   // If there are overrides in request & they are permitted, override the default workspace ref information.
-  if (embed.allow_prompt_override)
+  if (embed.allow_prompt_override && typeof promptOverride === "string")
     embed.workspace.openAiPrompt = promptOverride;
-  if (embed.allow_temperature_override)
-    embed.workspace.openAiTemp = parseFloat(temperatureOverride);
+  const temperatureValue = parseFloat(temperatureOverride);
+  if (embed.allow_temperature_override && !Number.isNaN(temperatureValue))
+    embed.workspace.openAiTemp = temperatureValue;
 
   const uuid = uuidv4();
+  const messageLimit = embed.message_limit ?? 20;
   const {
     connector: LLMConnector,
+    routingMetadata,
     prefetchedContext,
     error: routerError,
   } = await resolveLLMConnectorForEmbed({
@@ -40,6 +63,7 @@ async function streamChatWithForEmbed(
     chatModel,
     message,
     sessionId,
+    messageLimit,
   });
 
   if (routerError) {
@@ -53,9 +77,20 @@ async function streamChatWithForEmbed(
     });
   }
 
+  // Stopping the generation (or closing the tab) should stop the provider
+  // generating too, not just stop us reading the response.
+  abortConnectorOnClientDisconnect(response, LLMConnector);
+
+  const reply = {
+    embedId: embed.id,
+    sessionId: String(sessionId),
+    include: true,
+  };
+  activeReplies.add(reply);
+  response.on("close", () => activeReplies.delete(reply));
+
   const VectorDb = getVectorDbClass();
 
-  const messageLimit = embed.message_limit ?? 20;
   const hasVectorizedSpace = await VectorDb.hasNamespace(embed.workspace.slug);
   const embeddingsCount = await VectorDb.namespaceCount(embed.workspace.slug);
 
@@ -66,6 +101,7 @@ async function streamChatWithForEmbed(
       id: uuid,
       type: "textResponse",
       textResponse:
+        embed.workspace?.queryRefusalResponse ??
         "I do not have enough information to answer that. Try another question.",
       sources: [],
       close: true,
@@ -171,7 +207,11 @@ async function streamChatWithForEmbed(
   // and build system messages based on inputs and history.
   const messages = await LLMConnector.compressMessages(
     {
-      systemPrompt: await chatPrompt(embed.workspace, username),
+      // Embed visitors are anonymous - never pass request-supplied identity
+      // into chatPrompt and never inject stored memories into the prompt.
+      systemPrompt: await chatPrompt(embed.workspace, null, {
+        skipMemories: true,
+      }),
       userPrompt: message,
       contextTexts,
       chatHistory,
@@ -186,11 +226,13 @@ async function streamChatWithForEmbed(
       `\x1b[31m[STREAMING DISABLED]\x1b[0m Streaming is not available for ${LLMConnector.constructor.name}. Will use regular chat method.`
     );
     const { textResponse, metrics: performanceMetrics } =
-      await LLMConnector.getChatCompletion(messages, {
-        temperature: embed.workspace?.openAiTemp ?? LLMConnector.defaultTemp,
-      });
+      await LLMConnector.getChatCompletion(messages);
     completeText = textResponse;
-    metrics = performanceMetrics;
+    metrics = addChatCostToMetrics(performanceMetrics, {
+      routingMetadata,
+      workspace: embed.workspace,
+      connector: LLMConnector,
+    });
     writeResponseChunk(response, {
       uuid,
       sources: [],
@@ -200,28 +242,41 @@ async function streamChatWithForEmbed(
       error: false,
     });
   } else {
-    const stream = await LLMConnector.streamGetChatCompletion(messages, {
-      temperature: embed.workspace?.openAiTemp ?? LLMConnector.defaultTemp,
-    });
+    const stream = await LLMConnector.streamGetChatCompletion(messages);
     completeText = await LLMConnector.handleStream(response, stream, {
       uuid,
       sources: [],
     });
-    metrics = stream.metrics;
+    metrics = addChatCostToMetrics(stream.metrics, {
+      routingMetadata,
+      workspace: embed.workspace,
+      connector: LLMConnector,
+    });
   }
 
-  await EmbedChats.new({
-    embedId: embed.id,
-    prompt: message,
-    response: { text: completeText, type: chatMode, sources, metrics },
-    connection_information: response.locals.connection
-      ? {
-          ...response.locals.connection,
-          username: !!username ? String(username) : null,
-        }
-      : { username: !!username ? String(username) : null },
-    sessionId,
-  });
+  if (completeText?.length > 0) {
+    const { chat } = await EmbedChats.new({
+      embedId: embed.id,
+      prompt: message,
+      response: { text: completeText, type: chatMode, sources, metrics },
+      connection_information: response.locals.connection
+        ? {
+            ...response.locals.connection,
+            username: !!username ? String(username) : null,
+          }
+        : { username: !!username ? String(username) : null },
+      sessionId,
+      include: reply.include,
+    });
+    if (chat && reply.include)
+      writeResponseChunk(response, {
+        uuid,
+        type: "finalizeResponseStream",
+        close: true,
+        error: false,
+        chatId: chat.id,
+      });
+  }
   return;
 }
 
@@ -249,6 +304,7 @@ async function resolveLLMConnectorForEmbed({
   chatModel,
   message,
   sessionId,
+  messageLimit,
 }) {
   // If a chat model is provided, use it to override the workspace chat model
   // otherwise use the workspace chat model as we do everywhere else.
@@ -256,7 +312,6 @@ async function resolveLLMConnectorForEmbed({
     ? { ...embed?.workspace, chatModel }
     : embed?.workspace;
   try {
-    const messageLimit = workspace?.openAiHistory || 20;
     const embedHistory = await recentEmbedChatHistory(
       sessionId,
       embed,
@@ -268,16 +323,18 @@ async function resolveLLMConnectorForEmbed({
       include: true,
     });
 
-    const { connector, prefetchedContext } = await resolveProviderConnector({
-      workspace,
-      prompt: message,
-      chatHistoryOverride: embedHistory,
-      // +1 to include the current in-flight message to ensure routing rules are evaluated against the real total.
-      messageCountOverride: embedMessageCount + 1,
-    });
+    const { connector, routingMetadata, prefetchedContext } =
+      await resolveProviderConnector({
+        workspace,
+        prompt: message,
+        chatHistoryOverride: embedHistory,
+        // +1 to include the current in-flight message to ensure routing rules are evaluated against the real total.
+        messageCountOverride: embedMessageCount + 1,
+      });
 
     return {
       connector,
+      routingMetadata,
       prefetchedContext: prefetchedContext
         ? {
             rawHistory: embedHistory.rawHistory,
@@ -290,6 +347,7 @@ async function resolveLLMConnectorForEmbed({
   } catch (routerError) {
     return {
       connector: null,
+      routingMetadata: null,
       prefetchedContext: null,
       error: `Model router error: ${routerError.message}`,
     };
@@ -298,4 +356,5 @@ async function resolveLLMConnectorForEmbed({
 
 module.exports = {
   streamChatWithForEmbed,
+  invalidateActiveReplies,
 };

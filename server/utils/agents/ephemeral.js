@@ -42,6 +42,8 @@ class EphemeralAgentHandler extends AgentHandler {
   #funcsToLoad = [];
   /** @type {Array<{name: string, mime: string, contentString: string}>} attachments for multimodal support */
   #attachments = [];
+  /** @type {Object[]} documents attached to this request, already parsed to text */
+  #parsedDocuments = [];
 
   /** @type {AIbitat|null} */
   aibitat = null;
@@ -60,7 +62,8 @@ class EphemeralAgentHandler extends AgentHandler {
    * userId: import("@prisma/client").users["id"]|null,
    * threadId: import("@prisma/client").workspace_threads["id"]|null,
    * sessionId: string|null,
-   * attachments: Array<{name: string, mime: string, contentString: string}>
+   * attachments: Array<{name: string, mime: string, contentString: string}>,
+   * parsedDocuments?: Object[]
    * }} parameters
    */
   constructor({
@@ -71,6 +74,7 @@ class EphemeralAgentHandler extends AgentHandler {
     threadId = null,
     sessionId = null,
     attachments = [],
+    parsedDocuments = [],
   }) {
     super({ uuid });
     this.#invocationUUID = uuid;
@@ -84,6 +88,7 @@ class EphemeralAgentHandler extends AgentHandler {
     this.#threadId = threadId;
     this.#sessionId = sessionId;
     this.#attachments = attachments;
+    this.#parsedDocuments = parsedDocuments;
   }
 
   log(text, ...args) {
@@ -112,19 +117,24 @@ class EphemeralAgentHandler extends AgentHandler {
         )
       ).reverse();
 
+      const { chatHistoryAttachments } = require("../files");
       const agentHistory = [];
       rawHistory.forEach((chatLog) => {
+        const response = safeJsonParse(chatLog.response, {});
+        if (!response?.text) return;
+        const attachments = chatHistoryAttachments(response);
         agentHistory.push(
           {
             from: USER_AGENT.name,
             to: WORKSPACE_AGENT.name,
             content: chatLog.prompt,
             state: "success",
+            ...(attachments.length > 0 ? { attachments } : {}),
           },
           {
             from: WORKSPACE_AGENT.name,
             to: USER_AGENT.name,
-            content: safeJsonParse(chatLog.response)?.text || "",
+            content: response?.text || "",
             state: "success",
           }
         );
@@ -254,6 +264,28 @@ class EphemeralAgentHandler extends AgentHandler {
     this.provider = router.resolvedRoute.provider;
     this.model = router.resolvedRoute.model;
     this.routingMetadata = router.routingMetadata;
+    // Held so the model-router-cooldown plugin can restart the cooldown when
+    // the agent stops responding. Routing re-resolves per turn, so this always
+    // points at the router for the current route.
+    this._modelRouter = router;
+  }
+
+  /**
+   * Expand multi-stage parent plugins (whose `.plugin` is an array of child
+   * plugins, such as `sql-agent`) into `${parent}#${child}` identifiers so
+   * `#attachPlugins` and `AIbitat` can attach and expose every child tool.
+   * Mirrors the expansion performed by `agentSkillsFromSystemSettings()`.
+   * @param {string[]} toolOverrides
+   * @returns {string[]}
+   */
+  #expandToolOverrides(toolOverrides = []) {
+    const expanded = toolOverrides.flatMap((name) => {
+      if (!AgentPlugins.hasOwnProperty(name)) return [name];
+      const { name: parent, plugin } = AgentPlugins[name];
+      if (!Array.isArray(plugin)) return [name];
+      return plugin.map((child) => `${parent}#${child.name}`);
+    });
+    return [...new Set(expanded)];
   }
 
   async #attachPlugins(args) {
@@ -423,7 +455,8 @@ class EphemeralAgentHandler extends AgentHandler {
   }
 
   /**
-   * Fetch fresh parsed files and pinned documents, format them for injection into user messages.
+   * Fetch fresh parsed files and pinned documents, plus any documents attached to
+   * this request, and format them for injection into user messages.
    * Called on every chat turn to ensure context is always up-to-date.
    * @returns {Promise<string>} Formatted context string to append to user message
    */
@@ -452,6 +485,13 @@ class EphemeralAgentHandler extends AgentHandler {
             content: doc.pageContent,
             metadata: doc.metadata || doc,
           })),
+          ...this.#parsedDocuments
+            .filter((doc) => doc?.pageContent)
+            .map((doc) => ({
+              name: doc.title || "Attached Document",
+              content: doc.pageContent,
+              metadata: doc,
+            })),
         ];
 
         if (allDocuments.length === 0) return "";
@@ -463,6 +503,10 @@ class EphemeralAgentHandler extends AgentHandler {
         if (pinnedDocs?.length > 0)
           this.log(
             `Injecting ${pinnedDocs.length} pinned document(s) into user message`
+          );
+        if (this.#parsedDocuments.length > 0)
+          this.log(
+            `Injecting ${this.#parsedDocuments.length} attached document(s) into user message`
           );
 
         this.aibitat?.addDocumentCitations(allDocuments);
@@ -509,12 +553,14 @@ class EphemeralAgentHandler extends AgentHandler {
   ) {
     this.aibitat = new AIbitat({
       provider: this.provider ?? "openai",
-      model: this.model ?? "gpt-4.1-nano",
-      chats: await this.#chatHistory(20),
+      model: this.model ?? "gpt-5.6-luna",
+      temperature: this.#workspace?.openAiTemp,
+      chats: await this.#chatHistory(this.#workspace?.openAiHistory ?? 20),
       handlerProps: {
         invocation: {
           workspace: this.#workspace,
           workspace_id: this.#workspace?.id ?? null,
+          user_id: this.#userId || null,
         },
         log: this.log,
         routingMetadata: this.routingMetadata || null,
@@ -542,6 +588,15 @@ class EphemeralAgentHandler extends AgentHandler {
           return null;
         }
       };
+
+      this.log(
+        `Attached ${AgentPlugins.modelRouterCooldown.name} plugin to Agent cluster`
+      );
+      this.aibitat.use(
+        AgentPlugins.modelRouterCooldown.plugin(() =>
+          this._modelRouter?.onInferenceComplete()
+        )
+      );
     }
 
     // Attach HTTP response object if defined for chunk streaming.
@@ -561,9 +616,10 @@ class EphemeralAgentHandler extends AgentHandler {
 
     // Override tools if specified (e.g., for scheduled jobs with per-job tool selection)
     if (args.toolOverrides) {
-      this.#funcsToLoad = args.toolOverrides;
+      const expandedTools = this.#expandToolOverrides(args.toolOverrides);
+      this.#funcsToLoad = expandedTools;
       const agentDef = this.aibitat.agents.get("@agent");
-      if (agentDef) agentDef.functions = args.toolOverrides;
+      if (agentDef) agentDef.functions = [...expandedTools];
     }
 
     // Attach all required plugins for functions to operate.
@@ -668,6 +724,13 @@ class EphemeralEventListener extends EventEmitter {
         continue;
       }
 
+      // Generated images are collected from the agent's pending outputs, so the
+      // live card event is not a text response and is ignored here.
+      if (["imageGenerationCard", "imageGenerationPending"].includes(msg.type))
+        continue;
+      // Slide previews are live-only thumbnails for the chat UI.
+      if (msg.type === "pptxSlidePreview") continue;
+
       if (msg.type === "reportStreamEvent") {
         const inner = msg.content;
         if (inner?.type === "textResponseChunk" && inner?.content)
@@ -731,6 +794,13 @@ class EphemeralEventListener extends EventEmitter {
           error: null,
         });
       }
+
+      // Generated images travel back in the final response `outputs`, so the
+      // live card event has nothing to stream.
+      if (["imageGenerationCard", "imageGenerationPending"].includes(data.type))
+        return;
+      // Slide previews are live-only thumbnails for the chat UI.
+      if (data.type === "pptxSlidePreview") return;
 
       if (data.type === "reportStreamEvent") {
         const inner = data.content;

@@ -1,36 +1,50 @@
 const { OpenAI: OpenAIApi } = require("openai");
 const {
   handleDefaultStreamResponseV2,
+  mergeTrailingUsageChunk,
 } = require("../../helpers/chat/responses");
 const { NativeEmbedder } = require("../../EmbeddingEngines/native");
 const {
   LLMPerformanceMonitor,
 } = require("../../helpers/chat/LLMPerformanceMonitor");
+const {
+  buildAnthropicParams,
+  handleAnthropicChatStream,
+} = require("./anthropicChat");
+const {
+  buildResponsesParams,
+  handleResponsesChatStream,
+} = require("./openaiResponses");
+const {
+  openaiBaseURL,
+  anthropicBaseURL,
+  isOpenAIModelId,
+} = require("./endpoints");
+const {
+  temperatureParam,
+} = require("../../agents/aibitat/providers/helpers/tooled");
 
 class AWSBedrockLLM {
-  /**
-   * List of Bedrock models observed to not support system prompts when using the Converse API.
-   * @type {string[]}
-   */
   noSystemPromptModels = [
     "amazon.titan-text-express-v1",
     "amazon.titan-text-lite-v1",
     "cohere.command-text-v14",
     "cohere.command-light-text-v14",
     "us.deepseek.r1-v1:0",
-    // Add other models here if identified
   ];
 
   /**
-   * List of Bedrock models observed to not support the `temperature` inference parameter.
-   * @type {string[]}
+   * Whether the model supports the temperature parameter at all. Anthropic
+   * models reject it (Opus 4.7 onward return a 400) and OpenAI GPT models use
+   * the Responses API, which never sends it.
+   * @param {string} modelName
+   * @returns {boolean}
    */
-  noTemperatureModels = [
-    "anthropic.claude-opus-4-7",
-    "anthropic.claude-opus-4-8",
-    "anthropic.claude-sonnet-5",
-    // Add other models here if identified
-  ];
+  static modelSupportsTemperature(modelName = "") {
+    if (modelName?.includes("anthropic")) return false;
+    if (isOpenAIModelId(modelName)) return false;
+    return true;
+  }
 
   constructor(embedder = null, modelPreference = null) {
     if (!process.env.AWS_BEDROCK_LLM_API_KEY)
@@ -52,26 +66,43 @@ class AWSBedrockLLM {
 
     this.openai = new OpenAIApi({
       apiKey: process.env.AWS_BEDROCK_LLM_API_KEY,
-      baseURL: `https://bedrock-mantle.${this.region}.api.aws/v1`,
+      baseURL: openaiBaseURL(this.region, this.model),
     });
 
+    if (this.model?.includes("anthropic")) {
+      const AnthropicAI = require("@anthropic-ai/sdk");
+      this.anthropic = new AnthropicAI({
+        apiKey: process.env.AWS_BEDROCK_LLM_API_KEY,
+        baseURL: anthropicBaseURL(this.region, this.model),
+        defaultHeaders: { "anthropic-version": "2023-06-01" },
+      });
+    }
+
     this.embedder = embedder ?? new NativeEmbedder();
-    this.defaultTemp = 0.7;
     this.#log(
       `Initialized with model: ${this.model}. Region: ${this.region}. Context Window: ${contextWindowLimit}.`
     );
   }
 
+  get #isAnthropic() {
+    return !!this.anthropic;
+  }
+
   /**
-   * Gets the temperature configuration for the AWS Bedrock LLM.
-   * @param {number} temperature - The temperature to use.
-   * @returns {number|undefined} The temperature value or undefined if not supported.
+   * OpenAI GPT models on Bedrock are served via the Responses API, which is
+   * the only OpenAI API that supports their native tool calling.
    */
-  temperatureParam(temperature = this.defaultTemp) {
-    if (typeof temperature !== "number") return undefined;
-    if (this.noTemperatureModels.some((model) => this.model.includes(model)))
-      return undefined;
-    return parseFloat(temperature);
+  get #usesResponsesAPI() {
+    return isOpenAIModelId(this.model);
+  }
+
+  get #maxTokens() {
+    return Number(process.env.AWS_BEDROCK_LLM_MAX_TOKENS) || 4096;
+  }
+
+  temperatureParam(temperature = this.temperature) {
+    if (!AWSBedrockLLM.modelSupportsTemperature(this.model)) return {};
+    return temperatureParam(temperature);
   }
 
   #appendContext(contextTexts = []) {
@@ -117,9 +148,6 @@ class AWSBedrockLLM {
     return true;
   }
 
-  /**
-   * Constructs the complete message array in the OpenAI chat format.
-   */
   constructPrompt({
     systemPrompt = "",
     contextTexts = [],
@@ -160,12 +188,6 @@ class AWSBedrockLLM {
     return messages;
   }
 
-  /**
-   * Formats message content with optional image attachments for the OpenAI API format.
-   * @param {string} text - The text content.
-   * @param {Array} attachments - Optional image attachments.
-   * @returns {string|Array} Plain string or multimodal content array.
-   */
   #formatMessageContent(text, attachments = []) {
     if (!Array.isArray(attachments) || attachments.length === 0) return text;
 
@@ -180,18 +202,31 @@ class AWSBedrockLLM {
     return content;
   }
 
-  async getChatCompletion(messages = null, { temperature }) {
+  // --- Chat completions ---
+
+  async getChatCompletion(
+    messages = null,
+    { temperature = this.temperature } = {}
+  ) {
     if (!messages?.length)
       throw new Error(
         "AWSBedrock::getChatCompletion requires a non-empty messages array."
       );
+
+    if (this.#isAnthropic) {
+      return this.#anthropicChatCompletion(messages, temperature);
+    }
+
+    if (this.#usesResponsesAPI) {
+      return this.#responsesChatCompletion(messages);
+    }
 
     const result = await LLMPerformanceMonitor.measureAsyncFunction(
       this.openai.chat.completions
         .create({
           model: this.model,
           messages,
-          temperature: this.temperatureParam(temperature),
+          ...this.temperatureParam(temperature),
         })
         .catch((e) => {
           this.#log(`Bedrock API Error (getChatCompletion): ${e.message}`, e);
@@ -207,54 +242,166 @@ class AWSBedrockLLM {
 
     return {
       textResponse: response.choices[0].message.content,
-      metrics: {
-        prompt_tokens: response.usage?.prompt_tokens ?? 0,
-        completion_tokens: response.usage?.completion_tokens ?? 0,
-        total_tokens: response.usage?.total_tokens ?? 0,
-        outputTps:
-          response.usage?.completion_tokens && result.duration
-            ? response.usage.completion_tokens / (result.duration / 1000)
-            : 0,
-        duration: result.duration,
-        model: this.model,
-        provider: this.className,
-        timestamp: new Date(),
-      },
+      metrics: this.#buildMetrics(response.usage, result.duration),
     };
   }
 
-  async streamGetChatCompletion(messages = null, { temperature }) {
+  async streamGetChatCompletion(
+    messages = null,
+    { temperature = this.temperature } = {}
+  ) {
     if (!Array.isArray(messages) || messages.length === 0) {
       throw new Error(
         "AWSBedrock::streamGetChatCompletion requires a non-empty messages array."
       );
     }
 
+    if (this.#isAnthropic) {
+      const params = buildAnthropicParams({
+        model: this.model,
+        maxTokens: this.#maxTokens,
+        messages,
+        ...this.temperatureParam(temperature),
+      });
+      const stream = this.anthropic.messages.stream(params);
+      return await LLMPerformanceMonitor.measureStream({
+        func: stream,
+        messages,
+        runPromptTokenCalculation: false,
+        modelTag: this.model,
+        provider: this.className,
+      });
+    }
+
+    if (this.#usesResponsesAPI) {
+      const stream = await this.openai.responses.create({
+        ...buildResponsesParams({ model: this.model, messages }),
+        stream: true,
+      });
+      return await LLMPerformanceMonitor.measureStream({
+        func: stream,
+        messages,
+        runPromptTokenCalculation: false,
+        modelTag: this.model,
+        provider: this.className,
+      });
+    }
+
     const stream = await this.openai.chat.completions.create({
       model: this.model,
       messages,
-      temperature: this.temperatureParam(temperature),
+      ...this.temperatureParam(temperature),
       stream: true,
+      stream_options: { include_usage: true },
     });
-    const measuredStreamRequest = await LLMPerformanceMonitor.measureStream({
-      func: stream,
+    return await LLMPerformanceMonitor.measureStream({
+      func: mergeTrailingUsageChunk(stream),
       messages,
       modelTag: this.model,
       provider: this.className,
-      // AWS OpenAI SDK does not return usage - even with include_usage set to true
-      // when streaming, so we need to calculate it manually (it will be wrong but its better than nothing)
       runPromptTokenCalculation: true,
     });
-    return measuredStreamRequest;
   }
 
   handleStream(response, stream, responseProps) {
+    if (this.#isAnthropic)
+      return handleAnthropicChatStream(response, stream, responseProps);
+    if (this.#usesResponsesAPI)
+      return handleResponsesChatStream(response, stream, responseProps);
     return handleDefaultStreamResponseV2(response, stream, responseProps);
   }
+
+  // --- Anthropic non-streaming completion ---
+
+  async #anthropicChatCompletion(messages, temperature) {
+    const params = buildAnthropicParams({
+      model: this.model,
+      maxTokens: this.#maxTokens,
+      messages,
+      ...this.temperatureParam(temperature),
+    });
+    const result = await LLMPerformanceMonitor.measureAsyncFunction(
+      this.anthropic.messages
+        .stream(params)
+        .finalMessage()
+        .catch((e) => {
+          this.#log(`Bedrock API Error (getChatCompletion): ${e.message}`, e);
+          throw new Error(`AWSBedrock::getChatCompletion failed. ${e.message}`);
+        })
+    );
+
+    const response = result.output;
+    const promptTokens = response.usage?.input_tokens ?? 0;
+    const completionTokens = response.usage?.output_tokens ?? 0;
+
+    return {
+      textResponse: response.content
+        .filter((block) => block.type === "text")
+        .map((block) => block.text)
+        .join(""),
+      metrics: this.#buildMetrics(
+        {
+          prompt_tokens: promptTokens,
+          completion_tokens: completionTokens,
+          total_tokens: promptTokens + completionTokens,
+        },
+        result.duration,
+        completionTokens
+      ),
+    };
+  }
+
+  // --- OpenAI Responses API non-streaming completion ---
+
+  async #responsesChatCompletion(messages) {
+    const result = await LLMPerformanceMonitor.measureAsyncFunction(
+      this.openai.responses
+        .create(buildResponsesParams({ model: this.model, messages }))
+        .catch((e) => {
+          this.#log(`Bedrock API Error (getChatCompletion): ${e.message}`, e);
+          throw new Error(`AWSBedrock::getChatCompletion failed. ${e.message}`);
+        })
+    );
+
+    const response = result.output;
+    const promptTokens = response.usage?.input_tokens ?? 0;
+    const completionTokens = response.usage?.output_tokens ?? 0;
+
+    return {
+      textResponse: response.output_text ?? null,
+      metrics: this.#buildMetrics(
+        {
+          prompt_tokens: promptTokens,
+          completion_tokens: completionTokens,
+          total_tokens:
+            response.usage?.total_tokens ?? promptTokens + completionTokens,
+        },
+        result.duration
+      ),
+    };
+  }
+
+  #buildMetrics(usage = {}, duration = 0, completionTokensOverride = null) {
+    const completionTokens =
+      completionTokensOverride ?? usage?.completion_tokens ?? 0;
+    return {
+      prompt_tokens: usage?.prompt_tokens ?? 0,
+      completion_tokens: completionTokens,
+      total_tokens: usage?.total_tokens ?? 0,
+      outputTps: completionTokens && duration ? completionTokens / duration : 0,
+      duration,
+      model: this.model,
+      provider: this.className,
+      timestamp: new Date(),
+    };
+  }
+
+  // --- Embeddings ---
 
   async embedTextInput(textInput) {
     return await this.embedder.embedTextInput(textInput);
   }
+
   async embedChunks(textChunks = []) {
     return await this.embedder.embedChunks(textChunks);
   }

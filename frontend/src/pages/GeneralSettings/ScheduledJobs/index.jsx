@@ -7,7 +7,7 @@ import { subscribeToPushNotifications } from "@/hooks/useWebPushNotifications";
 import useWebPushNotifications from "@/hooks/useWebPushNotifications";
 import usePolling from "@/hooks/usePolling";
 import JobFormModal from "./JobFormModal";
-import ModalWrapper from "@/components/ModalWrapper";
+import Modal from "@/components/lib/Modal";
 import { useModal } from "@/hooks/useModal";
 import showToast from "@/utils/toast";
 import JobRow from "./components/JobRow";
@@ -141,7 +141,7 @@ export default function ScheduledJobsPage() {
         )}
       </div>
 
-      <ModalWrapper isOpen={isOpen}>
+      <Modal isOpen={isOpen} onClose={closeModal} size="md">
         <JobFormModal
           job={editingJob}
           onClose={closeModal}
@@ -150,7 +150,7 @@ export default function ScheduledJobsPage() {
             fetchJobs();
           }}
         />
-      </ModalWrapper>
+      </Modal>
     </BaseLayout>
   );
 }
@@ -163,11 +163,11 @@ function BaseLayout({
   const { t } = useTranslation();
 
   return (
-    <div className="w-screen h-screen overflow-hidden bg-theme-bg-container flex">
+    <div className="w-screen h-screen overflow-hidden bg-zinc-950 light:bg-slate-50 flex">
       <Sidebar />
       <div
         style={{ height: isMobile ? "100%" : "calc(100% - 32px)" }}
-        className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-theme-bg-secondary w-full h-full overflow-y-scroll p-4 md:p-0"
+        className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-zinc-900 light:bg-white w-full h-full overflow-y-scroll p-4 md:p-0"
       >
         <div className="flex flex-col w-full px-1 md:pl-6 md:pr-[50px] md:py-6 py-16">
           <div className="w-full flex items-end justify-between gap-x-4 pb-6 border-white/10 light:border-slate-300 border-b-2">
@@ -228,7 +228,7 @@ function NotificationBellButton() {
           "scheduledJobs.enableNotifications",
           "Enable browser notifications for job results"
         )}
-        className="flex items-center justify-center w-9 h-9 rounded-lg hover:bg-white/10 light:hover:bg-slate-200 transition-colors"
+        className="border-none flex items-center justify-center w-9 h-9 rounded-lg hover:bg-white/10 light:hover:bg-slate-200 transition-colors"
       >
         <Bell size={20} className="text-orange-400" />
       </button>

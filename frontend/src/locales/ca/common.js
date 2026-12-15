@@ -54,6 +54,7 @@ const TRANSLATIONS = {
     "workspaces-name": "Nom de l'espai de treball",
     selection: "Selecció de model",
     saving: "Desant...",
+    saved: "Desat",
     save: "Desa els canvis",
     previous: "Pàgina anterior",
     next: "Pàgina següent",
@@ -68,6 +69,7 @@ const TRANSLATIONS = {
       "El nom d'usuari ha de tenir entre 2 i 64 caràcters, començar amb una lletra minúscula i només pot contenir lletres minúscules, números, guions baixos, guions i punts.",
     loading: "Carregant",
     refresh: "Actualitza",
+    noResults: "No s'han trobat resultats",
   },
   home: {
     welcome: "Benvingut",
@@ -118,6 +120,8 @@ const TRANSLATIONS = {
     },
     "scheduled-jobs": "Tasques programades",
     "model-router": "Rúter de model",
+    "image-generation": "Generació d'imatges",
+    roles: "Rols",
   },
   login: {
     "multi-user": {
@@ -145,6 +149,35 @@ const TRANSLATIONS = {
       createAgent: "Crea un agent",
       editWorkspace: "Edita l'espai de treball",
       uploadDocument: "Puja un document",
+    },
+    greetings: {
+      anytime: {
+        working_on: "En què estem treballant?",
+        on_your_mind: "Què tens al cap?",
+        where_to_start: "Per on comencem?",
+        ready: "A punt quan tu ho estiguis.",
+        think_it_through: "Pensem-hi bé.",
+      },
+      morning: {
+        good_morning: "Bon dia",
+        first_today: "Bon dia. Què fem primer avui?",
+        fresh_start: "Un nou començament. Per on comencem?",
+      },
+      afternoon: {
+        good_afternoon: "Bona tarda",
+        tackling: "Bona tarda. Què abordem?",
+        next_on_list: "Què toca ara de la llista?",
+        keep_moving: "Seguim endavant.",
+      },
+      evening: {
+        good_evening: "Bon vespre",
+        finish_strong: "Bon vespre. Acabem amb força.",
+      },
+      night: {
+        midnight_oil: "Treballant fins tard?",
+        late_one: "Nit llarga? Pensem-hi bé.",
+        still_up: "Encara per aquí? A punt quan tu ho estiguis.",
+      },
     },
   },
   "new-workspace": {
@@ -255,7 +288,27 @@ const TRANSLATIONS = {
       title: "Temperatura del LLM",
       "desc-end":
         "Com més alt sigui el número, més creatiu serà. Per a alguns models, això pot provocar respostes incoherents si és massa alt.",
+      placeholder: "Valor per defecte del proveïdor",
     },
+    reasoning_effort: {
+      title: "Esforç de raonament",
+      default: "Valor per defecte del proveïdor",
+      cannot_disable: "Aquest model no pot desactivar el raonament.",
+      levels: {
+        off: "Desactivat",
+        on: "Activat",
+        minimal: "Mínim",
+        low: "Baix",
+        medium: "Mitjà",
+        high: "Alt",
+        xhigh: "Molt alt",
+        max: "Màxim",
+      },
+    },
+    token_limit_reached:
+      "La resposta ha arribat al límit de tokens de sortida. Augmenta el nombre màxim de tokens de sortida del model per permetre respostes més llargues.",
+    no_response: "El model no ha pogut respondre.",
+    agent_session_exited: "Has finalitzat la sessió de l'agent.",
   },
   "vector-workspace": {
     identifier: "Identificador de la base de dades vectorial",
@@ -543,8 +596,6 @@ const TRANSLATIONS = {
           },
         },
       },
-      default_skill:
-        "Per defecte, aquesta habilitat està activada, però pots desactivar-la si no vols que estigui disponible per a l'agent.",
       outlook: {
         title: "Connector per a Outlook",
         description:
@@ -745,6 +796,13 @@ const TRANSLATIONS = {
         description:
           'Permet que l\'agent creï tasques programades recurrents a partir del missatge (per exemple, "cada dia de dilluny a les 9 del matí, resumeix la meva caixa de correu i envia un correu electrònic"). Només disponible en mode per a un usuari.',
       },
+      generateImage: {
+        title: "Generar imatges",
+        description:
+          "Permet que l'agent generi imatges a partir del xat, o editi les imatges adjuntes a la conversa, utilitzant el proveïdor de generació d'imatges configurat.",
+        noProvider:
+          "No hi ha cap proveïdor de generació d'imatges configurat, de manera que aquesta habilitat fallarà quan l'agent la utilitzi. <a>Configura un proveïdor</a> primer.",
+      },
     },
     mcp: {
       title: "Servidors MCP",
@@ -821,6 +879,12 @@ const TRANSLATIONS = {
       title: "Marca i etiqueta blanca",
       description:
         "Personalitza la teva instància d'AnythingLLM amb una marca pròpia.",
+      tabs: {
+        identity: "Identitat",
+        colors: "Colors",
+        sidebar: "Barre lateral",
+        browser: "Navegador",
+      },
     },
     chat: {
       title: "Xat",
@@ -902,6 +966,41 @@ const TRANSLATIONS = {
         description:
           "Renderitza l'HTML a les respostes de l'assistent.\nAixò pot donar com a resultat una qualitat de resposta molt més alta, però també pot comportar riscos potencials de seguretat.",
       },
+      "disable-auto-scroll": {
+        title: "Desactivar el desplaçament automàtic",
+        description:
+          "Desactivar el recorregut automàtic fins al final del missatge quan s'arriben a rebre nous missatges.",
+      },
+      palette: {
+        title: "Paleta de colors",
+        description:
+          "Seleccioneu una paleta de colors. Aquesta s'aplica tant al mode clar com al mode fosc.",
+        enforced:
+          "L'administrador ha configurat la paleta de colors per a aquesta instància.",
+        "default-badge": "Per defecte",
+      },
+      "instance-palettes": {
+        title: "Paletes de colors",
+        description:
+          "Feu clic en una paleta per establir-la com a predeterminada per a tots els usuaris d'aquesta instància. Les paletes personalitzades inclouen un color principal, que afecta el fons, la barra lateral i el contingut, i un color d'accent per als botons i els enllaços.",
+        new: "Nova paleta",
+        edit: "Edita la paleta",
+        delete: "Eliminar paleta",
+        name: "Nom de la paleta",
+        "name-required": "Posa un nom a la paleta.",
+        colors: {
+          main: "Color principal",
+          accent: "Color d'accent",
+        },
+        "preview-note":
+          'Els canvis es previsualitzen a tota l\'aplicació i es desen quan feu clic a "Fet".',
+        done: "Fet",
+        cancel: "Cancel·lar",
+        enforce: "Aplica la paleta per defecte",
+        "enforce-description":
+          "Tothom en aquesta instància fa servir la paleta per defecte i no la pot canviar.",
+        "save-failed": "No s'han pogut desar les paletes de colors: {{error}}",
+      },
     },
   },
   api: {
@@ -928,6 +1027,35 @@ const TRANSLATIONS = {
         helper:
           "Opcional. Usa un nom descriptiu perquè puguis identificar aquesta clau més tard.",
       },
+      editTitle: "Edita els permisos de la clau d'API",
+      save: "Desa",
+      scope: {
+        label: "Permisos",
+        helper: {
+          full: "Pot accedir a tot i gestionar-ho tot en aquesta instància.",
+          chat: "Xatejar amb espais de treball i en fils, iniciar fils nous i llegir l'historial del xat.",
+          workspace:
+            "Actualitzar o eliminar espais de treball, els seus documents incrustats i els seus fils. Per xatejar cal «Xat».",
+          documents:
+            "Pujar, llegir i organitzar documents al magatzem de documents compartit. Una clau limitada a espais de treball concrets només pot pujar a aquests espais de treball.",
+          openai:
+            "Fer servir els endpoints compatibles amb OpenAI, inclòs Chat completions amb els espais de treball de la clau.",
+          embeds: "Gestionar els widgets de xat i llegir-ne les converses.",
+          mcp: "Llistar, iniciar, aturar i eliminar servidors MCP, i activar o desactivar les seves eines. Afegir o editar un servidor requereix «Accés complet».",
+          users:
+            "Gestionar usuaris, invitacions i la pertinença als espais de treball. No pot crear ni modificar administradors.",
+          sso: "Emetre tokens d'inici de sessió que entren com qualsevol usuari, inclosos els administradors. Tracteu aquesta clau com una clau d'accés complet.",
+        },
+      },
+      workspaces: {
+        label: "Limita a espais de treball concrets",
+        placeholder: "Selecciona espais de treball",
+        empty: "No s'han trobat espais de treball",
+        helper:
+          "Sense límit, els permisos de la clau s'apliquen a tots els espais de treball.",
+        instanceWide:
+          "Aquests permisos actuen sobre tota la instància i no es limiten als espais de treball seleccionats: {{scopes}}",
+      },
     },
     row: {
       copy: "Copia la clau API",
@@ -935,12 +1063,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Estàs segur que vols desactivar aquesta clau API?\nDesprés d'això, ja no es podrà usar.\n\nAquesta acció és irreversible.",
+      edit: "Edita els permisos",
+      noScopes: "Sense permisos",
+      noWorkspaces: "Sense espais de treball",
     },
     table: {
       name: "Nom",
       key: "Clau API",
       by: "Creada per",
       created: "Creada",
+      scope: "Permisos",
+    },
+    scopes: {
+      full: "Accés complet",
+      chat: "Xat",
+      workspace: "Espais de treball",
+      documents: "Documents",
+      openai: "Compatible amb OpenAI",
+      embeds: "Widgets de xat",
+      mcp: "Servidors MCP",
+      users: "Usuaris",
+      sso: "SSO",
     },
   },
   llm: {
@@ -959,6 +1102,11 @@ const TRANSLATIONS = {
           'Si el teu desplegament usa un model de raonament (o1, o1-mini, o3-mini, etc.), estableix-ho com a "Raonament". En cas contrari, les teves sol·licituds de xat poden fallar.',
         default: "Per defecte",
         reasoning: "Raonament",
+        agent_api: "API de l'agent",
+        agent_api_tooltip:
+          "L'API que s'utilitza per a les crides de l'agent. Manteniu Chat Completions tret que el vostre desplegament requereixi la Responses API (p. ex. GPT-6 amb eines). No tots els models ni regions admeten la Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
       },
     },
   },
@@ -1034,6 +1182,7 @@ const TRANSLATIONS = {
       message: "Missatge",
       response: "Resposta",
       at: "Enviat el",
+      feedback: "Comentaris",
     },
   },
   telegram: {
@@ -1271,10 +1420,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Documents",
       "data-connectors": "Connectors de dades",
-      "desktop-only":
-        "L'edició d'aquesta configuració només està disponible en un dispositiu d'escriptori. Accedeix a aquesta pàgina des del teu escriptori per continuar.",
-      dismiss: "Descarta",
-      editing: "Editant",
     },
     directory: {
       "my-documents": "Els meus documents",
@@ -1294,6 +1439,25 @@ const TRANSLATIONS = {
       deselect_all: "Desselecciona-ho tot",
       remove_selected: "Elimina la selecció",
       save_embed: "Desa i incrusta",
+      "search-results_one": "{{count}} resultat",
+      "search-results_other": "{{count}} resultats",
+      "in-workspace": "En l'espai de treball",
+      "upload-files": "Carregar fitxers",
+      "add-link": "Afegir enllaç",
+      "selected-count_one": "{{count}} s'ha seleccionat",
+      "selected-count_other": "{{count}} seleccionat",
+      "move-to-folder": "Mou a la carpeta",
+      "ready-to-embed_one": "{{count}} arxiu preparat per a la incorporació",
+      "ready-to-embed_other": "{{count}} arxius preparats per incorporar-los",
+      "add-to-queue": "Afegir a la cua",
+      staged: "Preparat per incorporar",
+      pinned: "Marcat",
+      watching: "Observar",
+      pin: "Arrossega per emportar-lo al espai de treball",
+      unpin: "Eliminar de la zona de treball",
+      watch: "Esteu atents als canvis.",
+      unwatch: "Deu deixar d'estar observant canvis",
+      "remove-from-workspace": "Eliminar de l'espai de treball",
     },
     upload: {
       "processor-offline": "Processador de documents no disponible",
@@ -1331,8 +1495,55 @@ const TRANSLATIONS = {
       watch_explained_block3_end: ".",
       accept: "D'acord, entès",
     },
+    gitea: {
+      name: "Repos de Gitea",
+      description:
+        "Importar un repositori públic o privat complet des de qualsevol instància de Gitea amb un sol clic.",
+      URL: "URL del repositori de Gitea",
+      URL_explained:
+        "URL del repositori que voleu obtenir a la vostra instància de Gitea – s'adrecen les instàncies autohospedades.",
+      token: "Token d'accés de Gitea",
+      optional: "opcional",
+      token_explained:
+        "S'requereix un token d'accés per accedir a repositoris privats o a repositoris en instàncies que requereixen autenticació.",
+      token_explained_start: "Sense",
+      token_explained_link1: "Token d'accés",
+      token_explained_end:
+        "Només es poden obtenir repositoris que la vostra instal·lació de Gitea exposi públicament.",
+      ignores: "El fitxer és ignorat",
+      git_ignore:
+        'Crea un fitxer amb el format ".gitignore" per ignorar els fitxers específics durant la recopilació. Prem "Enter" després de cada entrada que vulguis guardar.',
+      task_explained:
+        "Un cop estiguin complets, tots els fitxers estaran disponibles per incorporar-los a les àrees de treball dins del selector de documents.",
+      branch: "La branca des d'on voleu obtenir els fitxers.",
+      branch_loading: "— Carregant branques disponibles —",
+      branch_explained: "La branca des d'on voleu obtenir els fitxers.",
+      token_information:
+        "Sense introduir el token d'accés de Gitea, aquest connector de dades només podrà obtenir fitxers de repositoris que siguin accessibles per a tots els usuaris en la vostra instància de Gitea.",
+    },
   },
   chat_window: {
+    preset_compact_description:
+      "Resumeix aquest xat per alliberar la finestra de context",
+    compaction: {
+      compact_chat: "Resumeix el xat per alliberar espai",
+      summarized: "Xat resumit",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Resumint el xat...",
+      summarizing_step: "Resumint el xat ({{step}} de {{steps}})...",
+      title: "Resum del xat",
+      description:
+        "Els missatges anteriors a aquest punt encara es mostren, però el model rep aquest resum en lloc seu.",
+      chats_summarized: "Missatges resumits",
+      tokens_saved: "Tokens estalviats",
+      before: "Abans",
+      after: "Després",
+      stopped: "S'ha aturat el resum. El xat no s'ha modificat.",
+      failed: "No s'ha pogut resumir el xat.",
+    },
+    loading_chat_history: "S'està carregant l'historial del xat...",
+    loading_chat_recalling: "Recuperant la nostra conversa...",
+    loading_chat_remembering: "Recordant de què vam parlar...",
     attachments_processing:
       "Els adjunts s'estan processant. Si us plau, espera...",
     send_message: "Envia un missatge",
@@ -1425,6 +1636,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Enviar-ho tot",
       batch_next: "Següent",
       answer_skipped: "[l'usuari va saltar]",
+      email: {
+        send_title: "Envia el correu",
+        reply_title: "Envia la resposta",
+        draft_title: "Crea un esborrany",
+        draft_reply_title: "Crea un esborrany de resposta",
+        update_draft_title: "Actualitza l'esborrany",
+        send_draft_title: "Envia l'esborrany",
+        via_provider: "via {{provider}}",
+        to: "Per a:",
+        subject: "Assumpte:",
+        add_recipient: "Afegeix un destinatari",
+        remove_recipient: "Elimina {{email}}",
+        edit: "Edita",
+        done: "Fet",
+        deny: "Rebutja",
+        sent_to: "Per a {{recipients}}",
+        sent: "Enviat",
+        saved_to: "Esborrany desat · Per a {{recipients}}",
+        saved: "Esborrany desat",
+        attachment_one: "{{count}} fitxer adjunt",
+        attachment_other: "{{count}} fitxers adjunts",
+        not_sent_denied: "No enviat · s'ha indicat a l'agent que s'aturi",
+        not_sent_timeout: "No enviat · sense resposta a temps",
+        not_saved_denied: "No desat · s'ha indicat a l'agent que s'aturi",
+        not_saved_timeout: "No desat · sense resposta a temps",
+        show_preview: "Mostra el correu",
+        hide_preview: "Amaga el correu",
+      },
     },
     custom_skills: "Habilitats personalitzades",
     agent_flows: "Fluxos d'agents",
@@ -1476,6 +1715,34 @@ const TRANSLATIONS = {
     stt_transcription_failed: "No s'ha pogut transmetre: {{error}}",
     export: "Exporta la conversa com a...",
     exporting: "Exportant…",
+    preset_img_description: "Generar una imatge a partir d'un text",
+    generating_response: "Generar resposta",
+    response_failed: "No he pogut respondre al missatge.",
+    response_failed_reason: "Motiu: {{reason}}",
+    thought_in_progress: "L'entrenament continua...",
+    thoughts: "Pensaments",
+    leave_generating: {
+      title: "Deu deixar de generar respostes?",
+      description:
+        "Estàs a punt de tancar aquesta conversa; això farà que el model deixi d'elaborar la resposta i no es podrà recuperar.",
+      cancel: "Cancelar",
+      confirm: "Segueix",
+    },
+    context_window: {
+      title: "Finestra de context",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Els recomptes de tokens són estimacions.",
+      parts: {
+        system: "Missatge del sistema",
+        tools: "Definicions d'eines",
+        chat: "Missatges del xat",
+        files: "Fitxers i documents",
+        other: "Altres (resultats d'eines i de cerca, records)",
+      },
+      attached_files: "Fitxers adjunts ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Cap fitxer adjunt",
+    },
   },
   profile_settings: {
     edit_account: "Edita el compte",
@@ -1942,6 +2209,201 @@ const TRANSLATIONS = {
       "routed-to": "Enviat a <route>{{model}}</route>",
       "routed-to-rule":
         "Enviat a través de <route>{{model}}</route> a través de <rule>{{ruleTitle}}</rule>",
+    },
+  },
+  imageGeneration: {
+    title: "Preferència per la generació d'imatges",
+    description:
+      "Configura el proveïdor que s'utilitza per generar imatges a partir del comandament `/img`.",
+    provider: "Proveïdor de generació d'imatges",
+    card: {
+      "failed-to-load": "No s'ha pogut carregar la imatge.",
+      "alt-text": "Imatge generada",
+      edit: "Editar",
+      download: "Descarregar",
+    },
+    pending: {
+      heading: "Generant la vostra imatge…",
+      description:
+        "Aquest procés pot prendre un temps. Apareixerà aquí tan aviat com estigui disponible.",
+      aborted: "La generació d'imatges va ser interrompuda.",
+    },
+  },
+  roles: {
+    title: "Rols",
+    description:
+      "Cada usuari té un rol. Els rols integrats no es poden canviar. Un rol personalitzat pot xatejar als espais de treball als quals s'afegeixen els seus usuaris, més els permisos que trieu. Només els administradors poden gestionar els rols. En eliminar un rol personalitzat, els seus usuaris tornen al rol per defecte.",
+    "new-role": "Nou rol",
+    table: {
+      role: "Rol",
+      permissions: "Permisos",
+      users: "Usuaris",
+    },
+    "built-in": "Integrat",
+    "chat-only": "Només xat.",
+    edit: "Edita",
+    delete: "Elimina",
+    "delete-confirm": "Segur que vols eliminar el rol {{role}}?",
+    "delete-users-note":
+      "Usuaris amb aquest rol: {{count}}. Passaran a ser usuaris per defecte.",
+    "delete-irreversible": "Aquesta acció és irreversible.",
+    deleted: "Rol eliminat.",
+    builtin: {
+      admin: {
+        label: "Administrador",
+        summary: "Pot veure i fer-ho tot a tot el sistema.",
+      },
+      manager: {
+        label: "Gestor",
+        summary:
+          "Té tots els permisos d'espais de treball i usuaris. No pot modificar les connexions de LLM, base de dades vectorial, embolicador ni altres connexions.",
+      },
+      default: {
+        label: "Per defecte",
+        summary:
+          "Només pot enviar xats, amb fitxers adjunts, als espais de treball als quals s'afegeix.",
+      },
+    },
+    modal: {
+      "create-title": "Crea un rol",
+      "edit-title": "Edita el rol {{role}}",
+      name: "Nom del rol",
+      "name-placeholder": "Pujador de documents",
+      permissions: "Permisos",
+      "permissions-hint":
+        "Els usuaris amb aquest rol sempre poden xatejar als espais de treball als quals s'afegeixen. Tria què més hi poden fer.",
+      error: "Error: {{error}}",
+      cancel: "Cancel·la",
+      save: "Desa el rol",
+      create: "Crea el rol",
+    },
+    hint: {
+      title: "Permisos",
+      chat: "Pot enviar xats als espais de treball als quals s'afegeix.",
+      "no-providers":
+        "No pot modificar les connexions de LLM, base de dades vectorial, embolicador ni altres connexions.",
+    },
+    groups: {
+      workspace: {
+        title: "Espais de treball i usuaris",
+        description:
+          "Un gestor té tots aquests permisos. Un usuari per defecte només adjunta fitxers als xats.",
+      },
+      system: {
+        title: "Administració del sistema",
+        description:
+          "Per defecte, només els administradors tenen aquests permisos. Dona'ls amb cura.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Accedeix a tots els espais de treball",
+        description:
+          "Obre qualsevol espai de treball sense haver-hi estat afegit. Sense això, el rol només arriba als espais de treball dels quals l'usuari és membre, i els seus altres permisos d'espai de treball només s'hi apliquen.",
+      },
+      workspacesCreate: {
+        title: "Crea espais de treball",
+        description:
+          "Crea nous espais de treball. El creador en passa a ser membre.",
+      },
+      workspacesManage: {
+        title: "Gestiona la configuració de l'espai de treball",
+        description:
+          "Canvia la configuració i el missatge del sistema d'un espai de treball, reinicia'n la base de dades vectorial o l'elimina.",
+      },
+      workspacesMembers: {
+        title: "Gestiona els membres de l'espai de treball",
+        description: "Tria quins usuaris pertanyen a un espai de treball.",
+      },
+      documentsAttach: {
+        title: "Adjunta fitxers als xats",
+        description:
+          "Adjunta fitxers i imatges a un xat. Es llegeixen només per a aquest xat i no s'afegeixen als documents de l'espai de treball. Els usuaris per defecte tenen aquest permís.",
+      },
+      documentsManage: {
+        title: "Gestiona els documents de l'espai de treball",
+        description:
+          "Puja i incrusta documents a la base de coneixement d'un espai de treball, els elimina i usa connectors de dades. La biblioteca de documents és compartida, de manera que aquest rol veu tots els documents pujats a la instància.",
+      },
+      usersManage: {
+        title: "Gestiona usuaris",
+        description:
+          "Crea, edita, suspèn i elimina usuaris. Només poden assignar rols que no tinguin més permisos que els seus, i mai no poden tocar un administrador.",
+      },
+      invitesManage: {
+        title: "Gestiona les invitacions",
+        description: "Crea i desactiva enllaços d'invitació.",
+      },
+      chatsViewAll: {
+        title: "Veure tots els xats",
+        description: "Veu, exporta i elimina els xats de tots els usuaris.",
+      },
+      customizationManage: {
+        title: "Personalitza la instància",
+        description:
+          "Canvia el nom, el logo, els enllaços del peu i altres opcions d'aparença de la instància.",
+      },
+      browserExtensionManage: {
+        title: "Usa l'extensió del navegador",
+        description: "Crea i usa claus d'API de l'extensió del navegador.",
+      },
+      localModelsManage: {
+        title: "Gestiona els models integrats",
+        description:
+          "Descarrega i elimina models per al motor de LLM integrat, quan està activat.",
+      },
+      aiProvidersManage: {
+        title: "Gestiona els proveïdors d'IA",
+        description:
+          "Canvia la configuració de LLM, base de dades vectorial, embolicador, divisió de text, generació d'imatges, veu i transcripció, i els encaminadors de models.",
+        warning:
+          "Això decideix on s'envia cada xat i document de la instància, i exposa la configuració dels proveïdors.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gestiona el missatge del sistema per defecte",
+        description:
+          "Canvia el missatge del sistema amb què comencen els espais de treball nous.",
+      },
+      promptVariablesManage: {
+        title: "Gestiona les variables del missatge del sistema",
+        description:
+          "Crea, edita i elimina variables del missatge del sistema.",
+      },
+      agentSkillsManage: {
+        title: "Gestiona les habilitats de l'agent",
+        description:
+          "Activa i desactiva les habilitats de l'agent per a la instància i configura-les, i gestiona els fluxos d'agents, els servidors MCP i les habilitats importades.",
+        warning:
+          "Els servidors MCP i les habilitats importades executen codi al servidor, així que això és gairebé accés d'administrador.",
+      },
+      communityHubManage: {
+        title: "Usa el Community Hub",
+        description:
+          "Connecta la instància al Community Hub i importa o publica elements.",
+        warning:
+          "Les habilitats de l'agent importades executen codi al servidor.",
+      },
+      embedsManage: {
+        title: "Gestiona els widgets de xat incrustats",
+        description:
+          "Crea, edita i elimina widgets de xat incrustats per a qualsevol espai de treball, i veu i exporta els seus xats.",
+      },
+      eventLogsManage: {
+        title: "Veu els registres d'esdeveniments",
+        description:
+          "Veu i buida els registres d'esdeveniments de la instància.",
+      },
+      apiKeysManage: {
+        title: "Gestiona les claus d'API per a desenvolupadors",
+        description: "Crea i elimina claus d'API per a desenvolupadors.",
+        warning:
+          "Una clau d'API per a desenvolupadors pot fer tot el que pot fer un administrador, inclosa la creació d'administradors.",
+      },
+      mobileManage: {
+        title: "Gestiona AnythingLLM Mobile",
+        description:
+          "Vincula i elimina dispositius AnythingLLM Mobile. Un dispositiu vinculat actua com l'usuari que l'ha vinculat.",
+      },
     },
   },
 };

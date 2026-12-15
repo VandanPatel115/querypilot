@@ -4,6 +4,7 @@ process.env.NODE_ENV === "development"
 
 require("./utils/logger")();
 require("./utils/boot/patchSdkTimeouts")();
+require("./utils/helpers/modelPricing"); // boots the model pricing cache refresh
 const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
@@ -31,6 +32,7 @@ const {
 const { agentFileServerEndpoints } = require("./endpoints/agentFileServer");
 const { experimentalEndpoints } = require("./endpoints/experimental");
 const { browserExtensionEndpoints } = require("./endpoints/browserExtension");
+const { themePalettesEndpoints } = require("./endpoints/themePalettes");
 const { communityHubEndpoints } = require("./endpoints/communityHub");
 const { agentFlowEndpoints } = require("./endpoints/agentFlows");
 const { mcpServersEndpoints } = require("./endpoints/mcpServers");
@@ -48,7 +50,10 @@ const { memoryEndpoints } = require("./endpoints/memory");
 const { httpLogger } = require("./middleware/httpLogger");
 const app = express();
 const apiRouter = express.Router();
-const FILE_LIMIT = "3GB";
+// body-parser buffers the body as one string, so this must stay under
+// V8's max string length (~512MB) or the parse can never succeed.
+const FILE_LIMIT = "500mb";
+const EMBED_BODY_LIMIT = "1mb";
 
 // Only log HTTP requests in development mode and if the ENABLE_HTTP_LOGGER environment variable is set to true
 if (
@@ -62,6 +67,13 @@ if (
   );
 }
 app.use(cors({ origin: true }));
+// Embed endpoints are public-facing and only accept small payloads, so parse them
+// first with a tight limit. The global parsers below skip already-parsed bodies.
+app.use("/api/embed", [
+  bodyParser.text({ limit: EMBED_BODY_LIMIT }),
+  bodyParser.json({ limit: EMBED_BODY_LIMIT }),
+  bodyParser.urlencoded({ limit: EMBED_BODY_LIMIT, extended: true }),
+]);
 app.use(bodyParser.text({ limit: FILE_LIMIT }));
 app.use(bodyParser.json({ limit: FILE_LIMIT }));
 app.use(
@@ -70,6 +82,14 @@ app.use(
     extended: true,
   })
 );
+app.use((err, request, response, next) => {
+  if (err?.type === "entity.too.large")
+    return response.status(413).json({ error: "Request payload too large." });
+  if (err instanceof SyntaxError && "body" in err)
+    return response.status(400).json({ error: "Malformed request body." });
+  if (err) return response.status(400).json({ error: "Invalid request body." });
+  next();
+});
 
 if (!!process.env.ENABLE_HTTPS) {
   bootSSL(app, process.env.SERVER_PORT || 3001);
@@ -79,6 +99,7 @@ if (!!process.env.ENABLE_HTTPS) {
 
 app.use("/api", apiRouter);
 systemEndpoints(apiRouter);
+themePalettesEndpoints(apiRouter);
 extensionEndpoints(apiRouter);
 workspaceEndpoints(apiRouter);
 workspaceThreadEndpoints(apiRouter);
@@ -114,6 +135,11 @@ if (process.env.NODE_ENV !== "development") {
   const { MetaGenerator } = require("./utils/boot/MetaGenerator");
   const IndexPage = new MetaGenerator();
 
+  app.get("/manifest.json", async function (_, response) {
+    IndexPage.generateManifest(response);
+    return;
+  });
+
   app.use(
     express.static(path.resolve(__dirname, "public"), {
       extensions: ["js"],
@@ -128,11 +154,6 @@ if (process.env.NODE_ENV !== "development") {
   app.get("/robots.txt", function (_, response) {
     response.type("text/plain");
     response.send("User-agent: *\nDisallow: /").end();
-  });
-
-  app.get("/manifest.json", async function (_, response) {
-    IndexPage.generateManifest(response);
-    return;
   });
 
   app.use("/", function (_, response) {

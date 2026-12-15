@@ -53,6 +53,7 @@ const TRANSLATIONS = {
     "workspaces-name": "Tööruumide nimi",
     selection: "Mudeli valik",
     saving: "Salvestan…",
+    saved: "Salvestatud",
     save: "Salvesta muudatused",
     previous: "Eelmine leht",
     next: "Järgmine leht",
@@ -67,6 +68,7 @@ const TRANSLATIONS = {
     stopped: "Peatas",
     loading: "Laadimine",
     refresh: "Värskendada",
+    noResults: "Tulemusi ei leitud",
   },
   settings: {
     title: "Instantsi seaded",
@@ -110,6 +112,8 @@ const TRANSLATIONS = {
     },
     "scheduled-jobs": "Planeeritud tööd",
     "model-router": "Mudel: reiting",
+    "image-generation": "Pildi genereerimine",
+    roles: "Rollid",
   },
   login: {
     "multi-user": {
@@ -136,6 +140,35 @@ const TRANSLATIONS = {
       uploadDocument: "Lae fail üles",
     },
     greeting: "Kuidas saan teid täna aidata?",
+    greetings: {
+      anytime: {
+        working_on: "Millega tegeleme?",
+        on_your_mind: "Mis teil mõttes on?",
+        where_to_start: "Kust alustame?",
+        ready: "Valmis, kui teie olete.",
+        think_it_through: "Mõtleme selle läbi.",
+      },
+      morning: {
+        good_morning: "Tere hommikust",
+        first_today: "Tere hommikust. Millega täna alustame?",
+        fresh_start: "Uus algus. Kust alustame?",
+      },
+      afternoon: {
+        good_afternoon: "Tere päevast",
+        tackling: "Tere päevast. Mille kallale asume?",
+        next_on_list: "Mis on nimekirjas järgmine?",
+        keep_moving: "Liigume edasi.",
+      },
+      evening: {
+        good_evening: "Tere õhtust",
+        finish_strong: "Tere õhtust. Lõpetame hästi.",
+      },
+      night: {
+        midnight_oil: "Töötate hilisööni?",
+        late_one: "Pikk õhtu? Mõtleme selle läbi.",
+        still_up: "Ikka veel üleval? Valmis, kui teie olete.",
+      },
+    },
   },
   "new-workspace": {
     title: "Uus tööruum",
@@ -197,7 +230,7 @@ const TRANSLATIONS = {
       query: {
         title: "Päring",
         description:
-          'teenib vastuseid <b> ainult__, kui dokumendi kontekst on leitav.</b> Vajate kasutama käitu "@agent", et kasutada tööriime.',
+          'teenib vastuseid <b> ainult, kui dokumendi kontekst on leitav.</b> Vajate kasutama käitu "@agent", et kasutada tööriime.',
       },
       automatic: {
         description:
@@ -241,7 +274,27 @@ const TRANSLATIONS = {
       title: "LLM-i temperatuur",
       "desc-end":
         "Kõrgem väärtus = loovam, ent liiga kõrge võib tekitada ebaühtlasi vastuseid.",
+      placeholder: "Teenusepakkuja vaikeväärtus",
     },
+    reasoning_effort: {
+      title: "Arutlemise pingutus",
+      default: "Teenusepakkuja vaikeväärtus",
+      cannot_disable: "See mudel ei saa arutlemist välja lülitada.",
+      levels: {
+        off: "Väljas",
+        on: "Sees",
+        minimal: "Minimaalne",
+        low: "Madal",
+        medium: "Keskmine",
+        high: "Kõrge",
+        xhigh: "Väga kõrge",
+        max: "Maksimaalne",
+      },
+    },
+    token_limit_reached:
+      "Vastus jõudis maksimaalse väljundtokenite piirini. Pikemate vastuste lubamiseks suurendage mudeli maksimaalset väljundtokenite arvu.",
+    no_response: "Mudel ei suutnud vastata.",
+    agent_session_exited: "Lõpetasite agendi seansi.",
   },
   "vector-workspace": {
     identifier: "Vektoriandmebaasi identifikaator",
@@ -315,8 +368,6 @@ const TRANSLATIONS = {
         description:
           "Tagage, et teie esindaja saaks kasutada SQL-i, et vastata teie küsimustele, ühendades erinevate SQL andmebaasiteenustega.",
       },
-      default_skill:
-        "Vaikimisi on see funktsioon lubatud, kuid saate seda välja lülitada, kui ei soovi, et see oleks saadaval kaagentile.",
       filesystem: {
         title: "Failisüsteemi juurdepääs",
         description:
@@ -710,6 +761,13 @@ const TRANSLATIONS = {
         description:
           'Lase esindajal luua korduvad, planeeritud ülesanded vestluse kaudu (nt " iga tööpäeva kell 9 kokkuvõta minu postkasti ja saada mulle e-posti"). Saadav ainult ühe kasutaja režiimis.',
       },
+      generateImage: {
+        title: "Loo pildid",
+        description:
+          "Lase esindajal luua pilte vestluse põhjal või muuta dialoogi külge lisatud pilte, kasutades teie konfigureeritud piltide genereerimisteenust.",
+        noProvider:
+          "Pildiloome teenusepakkujat pole seadistatud, seega see oskus ebaõnnestub, kui agent seda kasutab. <a>Seadista esmalt teenusepakkuja</a>.",
+      },
     },
     mcp: {
       title: "MCP-serverid",
@@ -722,7 +780,7 @@ const TRANSLATIONS = {
       "start-server": "Alusta MCP-serverit",
       "delete-server": "Kasuta MCP-serveri kustutamise funktsiooni",
       "tool-count-warning":
-        "See MCP server on lubanud <b>_, mis tarbivad konteksti igas vestluses.</b> Selle asemel võid soovimatuid tööriistu välja lülitada, et säästa konteksti.",
+        "Selles MCP serveris on <b>{{count}} lubatud tööriista</b>, mis tarbivad konteksti igas vestluses.<br />Konteksti säästmiseks kaalu soovimatute tööriistade välja lülitamist.",
       "startup-command": "Alustamine",
       command: "Juhendamine",
       arguments: "Argumentid",
@@ -783,6 +841,12 @@ const TRANSLATIONS = {
     branding: {
       title: "Bränding ja valgesildistamine",
       description: "Valgesildista oma AnythingLLM kohandatud brändinguga.",
+      tabs: {
+        identity: "Identiteet",
+        colors: "Värvid",
+        sidebar: "Külgriba",
+        browser: "Brauser",
+      },
     },
     chat: {
       title: "Vestlus",
@@ -856,6 +920,41 @@ const TRANSLATIONS = {
         description:
           "HTML-vastuste kuvamine abivasside vastustes.\nSee võib viia suurema vastuste kvaliteedi, kuid võib ka põhjustada potentsiaalseid turvaohusid.",
       },
+      "disable-auto-scroll": {
+        title: "Lülita automaatne rullimine välja",
+        description:
+          "Lülitage automaatne rullimine alla lootes välja, kui saabuvad uued sõnumid.",
+      },
+      palette: {
+        title: "Värvipalett",
+        description:
+          "Valige värvipalett. See kehtib nii heleda kui ka tumeda režiimi kohta.",
+        enforced:
+          "Teie administraator on määranud selle instantsi värvipaleti.",
+        "default-badge": "Vaikimisi",
+      },
+      "instance-palettes": {
+        title: "Värvipaletid",
+        description:
+          "Klõpsake paletil, et muuta see selle instantsi kõigi kasutajate vaikepaletiks. Kohandatud palettidel on põhivärv, mis toonib tausta, külgriba ja sisu, ning rõhuvärv nuppude ja linkide jaoks.",
+        new: "Uus palett",
+        edit: "Muuda paletti",
+        delete: "Kustuta palett",
+        name: "Paleti nimi",
+        "name-required": "Andke paletile nimi.",
+        colors: {
+          main: "Põhivärv",
+          accent: "Rõhuvärv",
+        },
+        "preview-note":
+          "Muudatusi näeb eelvaates kogu rakenduses ja need salvestatakse, kui klõpsate „Valmis“.",
+        done: "Valmis",
+        cancel: "Tühista",
+        enforce: "Jõusta vaikepalett",
+        "enforce-description":
+          "Kõik selle instantsi kasutajad kasutavad vaikepaletti ega saa seda muuta.",
+        "save-failed": "Värvipalettide salvestamine ebaõnnestus: {{error}}",
+      },
     },
   },
   api: {
@@ -882,6 +981,34 @@ const TRANSLATIONS = {
         helper:
           "Valikuline. Kasuta sõbralikku nime, et saaksid võtme hiljem hõlpsasti ära tunda.",
       },
+      editTitle: "Muuda API-võtme õigusi",
+      save: "Salvesta",
+      scope: {
+        label: "Õigused",
+        helper: {
+          full: "Saab kasutada ja hallata kõike selles instantsis.",
+          chat: "Vestle tööruumides ja lõimedes, alusta uusi lõimi ja loe vestluste ajalugu.",
+          workspace:
+            "Uuenda või kustuta tööruume, nende manustatud dokumente ja lõimi. Vestlemiseks on vaja õigust „Vestlus“.",
+          documents:
+            "Laadi üles, loe ja korralda dokumente ühises dokumendihoidlas. Kindlatele tööruumidele piiratud võti saab üles laadida ainult nendesse tööruumidesse.",
+          openai:
+            "Kasuta OpenAI-ühilduvaid otspunkte, sealhulgas Chat completions võtme tööruumides.",
+          embeds: "Halda manustatud vestlusi ja loe nende vestlusi.",
+          mcp: "Kuva, käivita, peata ja eemalda MCP-servereid ning lülita nende tööriistu sisse ja välja. Serveri lisamiseks või muutmiseks on vaja õigust „Täielik juurdepääs“.",
+          users:
+            "Halda kasutajaid, kutseid ja tööruumide liikmesust. Ei saa administraatoreid luua ega muuta.",
+          sso: "Väljasta sisselogimislubasid, millega saab sisse logida suvalise kasutajana, ka administraatorina. Käsitle seda võtit nagu täieliku juurdepääsuga võtit.",
+        },
+      },
+      workspaces: {
+        label: "Piira kindlate tööruumidega",
+        placeholder: "Vali tööruumid",
+        empty: "Tööruume ei leitud",
+        helper: "Piiramata võtme õigused kehtivad kõigis tööruumides.",
+        instanceWide:
+          "Need õigused toimivad kogu instantsis ega piirdu valitud tööruumidega: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopeeri API võti",
@@ -889,12 +1016,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Kas soovite selle API võtme kindlasti deaktiveerida?\nPärast seda ei saa seda enam kasutada.\n\nSeda toimingut ei saa tagasi võtta.",
+      edit: "Muuda õigusi",
+      noScopes: "Õigusi pole",
+      noWorkspaces: "Tööruume pole",
     },
     table: {
       name: "Nimi",
       key: "API võti",
       by: "Loonud",
       created: "Loodud",
+      scope: "Õigused",
+    },
+    scopes: {
+      full: "Täielik juurdepääs",
+      chat: "Vestlus",
+      workspace: "Tööruumid",
+      documents: "Dokumendid",
+      openai: "OpenAI-ühilduv",
+      embeds: "Manustatud vestlused",
+      mcp: "MCP-serverid",
+      users: "Kasutajad",
+      sso: "SSO",
     },
   },
   llm: {
@@ -911,6 +1053,11 @@ const TRANSLATIONS = {
         model_type: "Mudeli tüüp",
         default: "Vaikimisi",
         reasoning: "Põhjendus",
+        agent_api: "Agendi API",
+        agent_api_tooltip:
+          "API, mida kasutatakse agendi päringuteks. Jätke Chat Completions, kui teie juurutus ei nõua Responses API-t (nt GPT-6 koos tööriistadega). Kõik mudelid ega piirkonnad ei toeta Responses API-t.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           'Kui teie rakendus kasutab loogika mudelit (o1, o1-mini, o3-mini jne), siis määrake see väärtuseks "Loogika". Muu korral võivad teie vestlussõnumid ebaõiglas.',
       },
@@ -983,6 +1130,7 @@ const TRANSLATIONS = {
       message: "Sõnum",
       response: "Vastus",
       at: "Saadetud",
+      feedback: "Tagasiside",
     },
   },
   event: {
@@ -1127,10 +1275,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Dokumendid",
       "data-connectors": "Andmepistikud",
-      "desktop-only":
-        "Neid sätteid saab muuta ainult lauaarvutis. Ava see leht töölaual.",
-      dismiss: "Sulge",
-      editing: "Muudan",
     },
     directory: {
       "my-documents": "Minu dokumendid",
@@ -1150,6 +1294,25 @@ const TRANSLATIONS = {
       save_embed: "Salvesta ja põimi",
       "total-documents_one": "{{count}} dokument",
       "total-documents_other": "{{count}} dokumendid",
+      "search-results_one": "{{count}} tulemus",
+      "search-results_other": "{{count}} tulemused",
+      "in-workspace": "Töötuba",
+      "upload-files": "Failide ümbaravimine",
+      "add-link": "Lisada link",
+      "selected-count_one": "{{count}} valitud",
+      "selected-count_other": "{{count}} valitud",
+      "move-to-folder": "Liiga failide failihoonde juurde",
+      "ready-to-embed_one": "{{count}} fail on valmis lisamiseks",
+      "ready-to-embed_other": "{{count}} faili on valmis lisamiseks",
+      "add-to-queue": "Lisada järjekorda",
+      staged: "Valmis sisestama",
+      pinned: "Märgistatud",
+      watching: "Vaatamine",
+      pin: "Lisada töövälja",
+      unpin: "Eemalda töövälja",
+      watch: "Vajad jälgida muutusi",
+      unwatch: "Lõpetage muutuste jälgimine",
+      "remove-from-workspace": "Eemaldage tööalalt",
     },
     upload: {
       "processor-offline": "Dokumenditöötleja pole saadaval",
@@ -1186,8 +1349,55 @@ const TRANSLATIONS = {
       watch_explained_block3_end: " vaates.",
       accept: "Selge",
     },
+    gitea: {
+      name: "Git repo",
+      description:
+        "Impordige kogu avalik või privaatne Git-repositoor ühe klikiga mis tahes Gitea instantsist.",
+      URL: "Gitea repositooriumi URL",
+      URL_explained:
+        "Repo URL, mida soovite koguda oma Gitea instantsis – toetatakse ka isehoosutatud instansse.",
+      token: "Gitea juurdepääsu token",
+      optional: "valikuline",
+      token_explained:
+        "Avalik juurdepääs nõutakse, et saaksite koguda privaatseid veebikeskusi või veebikeskuseid, mis vajavad autentimist.",
+      token_explained_start: "Ilgata",
+      token_explained_link1: "Ligipääsitoimetunnus",
+      token_explained_end:
+        "Aga ainult need veebipõhised repositorid, mida teie Gitea instants avaldab, saab koguda.",
+      ignores: "Fail ignoreeritakse",
+      git_ignore:
+        "Loole .gitignore formaadis, et eitada konkreetseid failide kogumisel. Vajutage enter pärast iga faili, mida soovite säilitada.",
+      task_explained:
+        "Kui kõik failid on valmis, siis need on saadaval dokumendivaliku funktsiooni kaudu töövälade integreerimiseks.",
+      branch: "See osa, kust soovite failide hankida.",
+      branch_loading: "– saadaval olevate versioonide laadimine –",
+      branch_explained: "See osa, kust soovite failide hankida.",
+      token_information:
+        "Kui <b>Gitea andmeühenduse avatuse võti</b> pole täidetud, siis see andmekoguri võib saada failid ainult neist repositoriumidest, mis on <b>avalikult loetavad</b> teie Gitea instantsis.",
+    },
   },
   chat_window: {
+    preset_compact_description:
+      "Võta see vestlus kokku, et vabastada selle kontekstiaken",
+    compaction: {
+      compact_chat: "Võta vestlus kokku, et ruumi vabastada",
+      summarized: "Vestlus kokku võetud",
+      tokens: "~{{tokens}} tokenit",
+      summarizing: "Vestlust võetakse kokku...",
+      summarizing_step: "Vestlust võetakse kokku ({{step}} / {{steps}})...",
+      title: "Vestluse kokkuvõte",
+      description:
+        "Sellest punktist ülalpool olevad sõnumid on endiselt nähtavad, kuid mudel saab nende asemel selle kokkuvõtte.",
+      chats_summarized: "Kokkuvõetud sõnumeid",
+      tokens_saved: "Säästetud tokenid",
+      before: "Enne",
+      after: "Pärast",
+      stopped: "Kokkuvõtte tegemine peatati. Vestlust ei muudetud.",
+      failed: "Vestlust ei õnnestunud kokku võtta.",
+    },
+    loading_chat_history: "Vestluse ajaloo laadimine...",
+    loading_chat_recalling: "Taastan meie vestlust...",
+    loading_chat_remembering: "Meenutan, millest me rääkisime...",
     attachments_processing: "Manused töötlevad. Palun oota…",
     send_message: "Saada sõnum",
     attach_file: "Lisa fail vestlusele",
@@ -1238,8 +1448,8 @@ const TRANSLATIONS = {
     sources: "Allikasid",
     document: "Dokument",
     similarity_match: "mäng",
-    source_count_one: "{{count}} viidatud",
-    source_count_other: "Viidatud allikad",
+    source_count_one: "{{count}} viide",
+    source_count_other: "{{count}} viidet",
     add_new: "Lisada uus",
     edit: "Redigeerimine",
     publish: "Avaldada",
@@ -1274,6 +1484,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Saada kõik",
       batch_next: "Järgmine",
       answer_skipped: "[kasutaja jäi vahele]",
+      email: {
+        send_title: "Saada e-kiri",
+        reply_title: "Saada vastus",
+        draft_title: "Loo mustand",
+        draft_reply_title: "Loo vastuse mustand",
+        update_draft_title: "Uuenda mustandit",
+        send_draft_title: "Saada mustand",
+        via_provider: "{{provider}} kaudu",
+        to: "Kellele:",
+        subject: "Teema:",
+        add_recipient: "Lisa saaja",
+        remove_recipient: "Eemalda {{email}}",
+        edit: "Muuda",
+        done: "Valmis",
+        deny: "Keeldu",
+        sent_to: "Kellele: {{recipients}}",
+        sent: "Saadetud",
+        saved_to: "Mustand salvestatud · Kellele: {{recipients}}",
+        saved: "Mustand salvestatud",
+        attachment_one: "{{count}} manus",
+        attachment_other: "{{count}} manust",
+        not_sent_denied: "Saatmata · agendil paluti peatuda",
+        not_sent_timeout: "Saatmata · vastust ei tulnud õigeks ajaks",
+        not_saved_denied: "Salvestamata · agendil paluti peatuda",
+        not_saved_timeout: "Salvestamata · vastust ei tulnud õigeks ajaks",
+        show_preview: "Näita e-kirja",
+        hide_preview: "Peida e-kiri",
+      },
     },
     custom_skills: "Kohandatud oskused",
     agent_flows: "Agentide liiklus",
@@ -1323,6 +1561,34 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Transkribeerimine ebaõnnestunud: {{error}}",
     export: "Экспорти руй чат kui...",
     exporting: "Экспорт",
+    preset_img_description: "Loo pilt tekstist antud juhiste põhjal",
+    generating_response: "Vastus genereerimine",
+    response_failed: "Ei olnud võimalik vastata teatele.",
+    response_failed_reason: "põhjus: {{reason}}",
+    thought_in_progress: "Mudel mõtleb…",
+    thoughts: "Mõtisklused",
+    leave_generating: {
+      title: "Kas soovite peatada vastuste genereerimise?",
+      description:
+        "Te olete valmis loobuma sellest vestlusest, see peatab mudeli vastuste genereerimise ja seda ei saa enam taastada.",
+      cancel: "Katkuda",
+      confirm: "Jätka",
+    },
+    context_window: {
+      title: "Kontekstiaken",
+      usage: "{{used}} / {{window}} tokenit",
+      estimates: "Tokenite arvud on hinnangulised.",
+      parts: {
+        system: "Süsteemprompt",
+        tools: "Tööriistade definitsioonid",
+        chat: "Vestlussõnumid",
+        files: "Failid ja dokumendid",
+        other: "Muu (tööriistade ja otsingu tulemused, mälestused)",
+      },
+      attached_files: "Lisatud failid ({{count}})",
+      tokens: "{{tokens}} tokenit",
+      no_files: "Lisatud faile pole",
+    },
   },
   profile_settings: {
     edit_account: "Muuda kontot",
@@ -1871,6 +2137,196 @@ const TRANSLATIONS = {
       "routed-to": "Saadetakse <route>{{model}}</route>",
       "routed-to-rule":
         "Saadetakse <route>{{model}}</route> kaudu <rule>{{ruleTitle}}</rule>",
+    },
+  },
+  imageGeneration: {
+    title: "Pildi genereerimise eelistused",
+    description:
+      "Konfigureerige pakkuja, mida kasutatakse piltide genereerimiseks käsku `/img` kaudu.",
+    provider: "Pildide genereerimise teenuse pakkuja",
+    card: {
+      "failed-to-load": "Pildi laadimisel tekkis probleem.",
+      "alt-text": "Sünnitatud pilt",
+      edit: "Redigeerimine",
+      download: "Lae alla",
+    },
+    pending: {
+      heading: "Sinu pildi genereerimine…",
+      description:
+        "See võib võtta natuke aega. See ilmub siia, niipea kui see on valmis.",
+      aborted: "Pildi genereerimine katkestati.",
+    },
+  },
+  roles: {
+    title: "Rollid",
+    description:
+      "Igal kasutajal on üks roll. Sisseehitatud rolle ei saa muuta. Kohandatud roll saab vestelda tööruumides, kuhu selle kasutajad on lisatud, lisaks valitud õigustele. Rolle saavad hallata ainult administraatorid. Kohandatud rolli kustutamisel liiguvad selle kasutajad tagasi tavarolli.",
+    "new-role": "Uus roll",
+    table: {
+      role: "Roll",
+      permissions: "Õigused",
+      users: "Kasutajad",
+    },
+    "built-in": "Sisseehitatud",
+    "chat-only": "Ainult vestlus.",
+    edit: "Muuda",
+    delete: "Kustuta",
+    "delete-confirm": "Kas oled kindel, et soovid kustutada rolli {{role}}?",
+    "delete-users-note":
+      "Selle rolliga kasutajaid: {{count}}. Neist saavad tavakasutajad.",
+    "delete-irreversible": "Seda toimingut ei saa tagasi võtta.",
+    deleted: "Roll kustutatud.",
+    builtin: {
+      admin: {
+        label: "Administraator",
+        summary: "Näeb ja teeb süsteemis kõike.",
+      },
+      manager: {
+        label: "Haldur",
+        summary:
+          "Omab kõiki tööruumi- ja kasutajaõigusi. Ei saa muuta LLM-i, vectorDB, embeddija ega muid ühendusi.",
+      },
+      default: {
+        label: "Tavakasutaja",
+        summary:
+          "Saab saata vestlusi koos failidega ainult tööruumides, kuhu ta on lisatud.",
+      },
+    },
+    modal: {
+      "create-title": "Roll loomine",
+      "edit-title": "Rolli {{role}} muutmine",
+      name: "Rolli nimi",
+      "name-placeholder": "Dokumendi üleslaadija",
+      permissions: "Õigused",
+      "permissions-hint":
+        "Selle rolliga kasutajad saavad alati vestelda tööruumides, kuhu nad on lisatud. Vali, mida veel teha tohivad.",
+      error: "Viga: {{error}}",
+      cancel: "Tühista",
+      save: "Salvesta roll",
+      create: "Loo roll",
+    },
+    hint: {
+      title: "Õigused",
+      chat: "Saab saata vestlusi tööruumidega, kuhu ta on lisatud.",
+      "no-providers":
+        "Ei saa muuta LLM-i, vectorDB, embeddija ega muid ühendusi.",
+    },
+    groups: {
+      workspace: {
+        title: "Tööruumid ja kasutajad",
+        description:
+          "Haldur omab kõiki neid. Tavakasutaja lisab vestlustele ainult faile.",
+      },
+      system: {
+        title: "Süsteemihaldus",
+        description:
+          "Vaikimisi on need ainult administraatoritel. Jaga neid ettevaatlikult.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Juurdepääs kõigile tööruumidele",
+        description:
+          "Ava mis tahes tööruum ilma, et oleksid sinna lisatud. Ilma selleta ulatub roll ainult tööruumidesse, mille liige kasutaja on, ja selle muud tööruumiõigused kehtivad ainult seal.",
+      },
+      workspacesCreate: {
+        title: "Tööruumide loomine",
+        description: "Loo uusi tööruume. Looja saab liikmeks.",
+      },
+      workspacesManage: {
+        title: "Tööruumi seadete haldamine",
+        description:
+          "Muuda tööruumi seadeid ja prompti, lähtesta selle vektoriandmebaas või kustuta tööruum.",
+      },
+      workspacesMembers: {
+        title: "Tööruumi liikmete haldamine",
+        description: "Vali, millised kasutajad kuuluvad tööruumi.",
+      },
+      documentsAttach: {
+        title: "Failide lisamine vestlustele",
+        description:
+          "Lisa vestlusele faile ja pilte. Neid loetakse ainult selle vestluse jaoks ega lisata tööruumi dokumentidesse. Tavakasutajatel on see õigus.",
+      },
+      documentsManage: {
+        title: "Tööruumi dokumentide haldamine",
+        description:
+          "Laadi dokumente üles tööruumi teadmusbaasi ja embedi need, eemalda need ning kasuta andmeühendusi. Dokumendikogu on jagatud, seega näeb see roll kõiki instantsi üleslaaditud dokumente.",
+      },
+      usersManage: {
+        title: "Kasutajate haldamine",
+        description:
+          "Loo, muuda, peata ja kustuta kasutajaid. Nad saavad anda ainult rolle, millel pole rohkem õigusi kui nende omal, ega saa kunagi puudutada administraatorit.",
+      },
+      invitesManage: {
+        title: "Kutsete haldamine",
+        description: "Loo ja deaktiveeri kutselinke.",
+      },
+      chatsViewAll: {
+        title: "Kõigi vestluste vaatamine",
+        description: "Vaata, ekspordi ja kustuta kõigi kasutajate vestlusi.",
+      },
+      customizationManage: {
+        title: "Instantsi kohandamine",
+        description:
+          "Muuda instantsi nime, logo, jaluse linke ja muid välimuse seadeid.",
+      },
+      browserExtensionManage: {
+        title: "Brauserilaienduse kasutamine",
+        description: "Loo ja kasuta brauserilaienduse API-võtmeid.",
+      },
+      localModelsManage: {
+        title: "Sisseehitatud mudelite haldamine",
+        description:
+          "Laadi alla ja eemalda sisseehitatud LLM-mootori mudeleid, kui see on lubatud.",
+      },
+      aiProvidersManage: {
+        title: "AI teenusepakkujate haldamine",
+        description:
+          "Muuda LLM-i, vektoriandmebaasi, embeddija, teksti jaotamise, pildi genereerimise, hääle ja transkriptsiooni seadeid ning mudelite marsruutereid.",
+        warning:
+          "See määrab, kuhu saadetakse instantsi iga vestlus ja dokument, ning avab teenusepakkuja seaded.",
+      },
+      defaultSystemPromptManage: {
+        title: "Vaikesüsteemiprompti haldamine",
+        description: "Muuda süsteemiprompti, millega uued tööruumid algavad.",
+      },
+      promptVariablesManage: {
+        title: "Süsteemiprompti muutujate haldamine",
+        description: "Loo, muuda ja kustuta süsteemiprompti muutujaid.",
+      },
+      agentSkillsManage: {
+        title: "Agendi oskuste haldamine",
+        description:
+          "Lülita agendi oskused instantsi jaoks sisse ja välja ning seadista need, ning halda agendi voogusid, MCP-servereid ja imporditud oskusi.",
+        warning:
+          "MCP-serverid ja imporditud oskused käivitavad serveris koodi, seega on see administraatori juurdepääsule lähedal.",
+      },
+      communityHubManage: {
+        title: "Community Hubi kasutamine",
+        description:
+          "Ühenda instants Community Hubiga ning impordi või avalda üksusi.",
+        warning: "Imporditud agendi oskused käivitavad serveris koodi.",
+      },
+      embedsManage: {
+        title: "Vestluse embedide haldamine",
+        description:
+          "Loo, muuda ja kustuta vestluse embed-vidinaid mis tahes tööruumi jaoks ning vaata ja ekspordi nende vestlusi.",
+      },
+      eventLogsManage: {
+        title: "Sündmuste logide vaatamine",
+        description: "Vaata ja tühjenda instantsi sündmuste logi.",
+      },
+      apiKeysManage: {
+        title: "Arendaja API-võtmete haldamine",
+        description: "Loo ja kustuta arendaja API-võtmeid.",
+        warning:
+          "Arendaja API-võti saab teha kõike, mida administraator, sealhulgas luua administraatoreid.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobile'i haldamine",
+        description:
+          "Seo ja eemalda AnythingLLM Mobile'i seadmeid. Seotud seade tegutseb selle kasutajana, kes seadme seostas.",
+      },
     },
   },
 };

@@ -54,6 +54,7 @@ const TRANSLATIONS = {
     "workspaces-name": "Numele spațiilor de lucru",
     selection: "Selecția modelului",
     saving: "Se salvează...",
+    saved: "Salvat",
     save: "Salvează modificările",
     previous: "Pagina anterioară",
     next: "Pagina următoare",
@@ -68,6 +69,7 @@ const TRANSLATIONS = {
     stopped: "Oprit",
     loading: "Încărcare",
     refresh: "Reîmprospătează",
+    noResults: "Nu s-au găsit rezultate",
   },
   settings: {
     title: "Setările instanței",
@@ -111,6 +113,8 @@ const TRANSLATIONS = {
     },
     "scheduled-jobs": "Sarcini programate",
     "model-router": "Model de router",
+    "image-generation": "Generarea de imagini",
+    roles: "Roluri",
   },
   login: {
     "multi-user": {
@@ -138,6 +142,35 @@ const TRANSLATIONS = {
       uploadDocument: "Încărcați un document",
     },
     greeting: "Cu ce vă pot ajuta astăzi?",
+    greetings: {
+      anytime: {
+        working_on: "La ce lucrăm?",
+        on_your_mind: "La ce vă gândiți?",
+        where_to_start: "De unde începem?",
+        ready: "Sunt gata oricând doriți.",
+        think_it_through: "Haideți să ne gândim bine.",
+      },
+      morning: {
+        good_morning: "Bună dimineața",
+        first_today: "Bună dimineața. Cu ce începem azi?",
+        fresh_start: "Un nou început. De unde pornim?",
+      },
+      afternoon: {
+        good_afternoon: "Bună ziua",
+        tackling: "Bună ziua. Ce abordăm?",
+        next_on_list: "Ce urmează pe listă?",
+        keep_moving: "Să mergem mai departe.",
+      },
+      evening: {
+        good_evening: "Bună seara",
+        finish_strong: "Bună seara. Să încheiem în forță.",
+      },
+      night: {
+        midnight_oil: "Lucrați până târziu?",
+        late_one: "O seară lungă? Haideți să ne gândim bine.",
+        still_up: "Încă la lucru? Sunt gata oricând doriți.",
+      },
+    },
   },
   "new-workspace": {
     title: "Spațiu de lucru nou",
@@ -245,7 +278,27 @@ const TRANSLATIONS = {
       title: "Temperatura LLM",
       "desc-end":
         "Cu cât numărul e mai mare, cu atât mai creativ. Pentru unele modele poate duce la răspunsuri incoerente la valori mari.",
+      placeholder: "Valoarea implicită a furnizorului",
     },
+    reasoning_effort: {
+      title: "Efort de raționament",
+      default: "Valoarea implicită a furnizorului",
+      cannot_disable: "Acest model nu poate dezactiva raționamentul.",
+      levels: {
+        off: "Dezactivat",
+        on: "Activat",
+        minimal: "Minim",
+        low: "Scăzut",
+        medium: "Mediu",
+        high: "Ridicat",
+        xhigh: "Foarte ridicat",
+        max: "Maxim",
+      },
+    },
+    token_limit_reached:
+      "Răspunsul a atins limita maximă de token-uri pentru ieșire. Crește numărul maxim de token-uri pe care modelul le poate genera, pentru a permite răspunsuri mai lungi.",
+    no_response: "Modelul nu a putut răspunde.",
+    agent_session_exited: "Ați încheiat sesiunea agentului.",
   },
   vector: {
     title: "Baza de date vectorială",
@@ -279,6 +332,7 @@ const TRANSLATIONS = {
       message: "Mesaj",
       response: "Răspuns",
       at: "Trimis la",
+      feedback: "Feedback",
     },
   },
   event: {
@@ -433,10 +487,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Documente",
       "data-connectors": "Conectori de date",
-      "desktop-only":
-        "Editarea acestor setări este disponibilă doar pe un dispozitiv desktop. Te rugăm să accesezi această pagină de pe desktop pentru a continua.",
-      dismiss: "Ignoră",
-      editing: "Se editează",
     },
     directory: {
       "my-documents": "Documentele mele",
@@ -456,6 +506,27 @@ const TRANSLATIONS = {
       save_embed: "Salvează și încorporează",
       "total-documents_one": "{{count}}",
       "total-documents_other": "{{count}} documente",
+      "search-results_one": "{{count}} rezultat",
+      "search-results_other": "Rezultatele {{count}}",
+      "in-workspace": "În spațiul de lucru",
+      "upload-files": "Încărcați fișiere",
+      "add-link": "Adaugă link",
+      "selected-count_one": "{{count}} a fost selectat",
+      "selected-count_other": "{{count}} a fost selectat",
+      "move-to-folder": "Mută în folder",
+      "ready-to-embed_one":
+        "Fișierul {{count}} este pregătit pentru a fi inclus.",
+      "ready-to-embed_other":
+        "Fișierele {{count}} sunt pregătite pentru a fi incorporate.",
+      "add-to-queue": "Adaugă în coadă",
+      staged: "Gata pentru a fi integrat",
+      pinned: "Marcat",
+      watching: "Observarea",
+      pin: "Salvați în spațiul de lucru",
+      unpin: "Elimină din spațiul de lucru",
+      watch: "Fiți atenți la eventuale modificări.",
+      unwatch: "Încetați să observați schimbările.",
+      "remove-from-workspace": "Îndepărtează de la locul de lucru",
     },
     upload: {
       "processor-offline": "Procesorul de documente este offline",
@@ -493,8 +564,56 @@ const TRANSLATIONS = {
       watch_explained_block3_end: ".",
       accept: "Ok, am înțeles",
     },
+    gitea: {
+      name: "Repoarte de la Gitea",
+      description:
+        "Importați un întreg depozit public sau privat dintr orice instanță Gitea printr-o singură acțiune.",
+      URL: "URL-ul Gitea pentru repo",
+      URL_explained:
+        "Adresa URL a depozitului pe care doriți să îl colectați în instanța dumneavoastră Gitea – sunt suportate și instanțele auto-gazduite.",
+      token: "Cheia de acces Gitea",
+      optional: "opțional",
+      token_explained:
+        "Se necesită un token de acces pentru a accesa depozitele private sau depozitele situate pe instanțe care necesită autentificare.",
+      token_explained_start: "Fără",
+      token_explained_link1: "Cheie de acces",
+      token_explained_end:
+        "Doar depozitele pe care instanța dumneavoastră Gitea le expune public pot fi colectate.",
+      ignores: "Fișierul este ignorat",
+      git_ignore:
+        "Creați un fișier în format `.gitignore` pentru a ignora anumite fișiere în timpul colectării. Apăsați tasta Enter după fiecare intrare pe care doriți să o salvați.",
+      task_explained:
+        "Odată ce procesul este finalizat, toate fișierele vor fi disponibile pentru a fi încărcate în spațiile de lucru prin intermediul instrumentului de selectare a documentelor.",
+      branch: "Ramura de rețea din care doriți să colectați fișierele.",
+      branch_loading: "— încărcare ramuri disponibile —",
+      branch_explained:
+        "Ramura din rețea de la care doriți să colectați fișierele.",
+      token_information:
+        "Fără a completa token-ul de acces <b>Gitea</b>, acest conector de date va putea colecta doar fișiere din depozitele care sunt <b>accesibile public</b> în instanța dumneavoastră Gitea.",
+    },
   },
   chat_window: {
+    preset_compact_description:
+      "Rezumă această conversație pentru a elibera fereastra de context.",
+    compaction: {
+      compact_chat: "Rezumă conversația pentru a elibera spațiu",
+      summarized: "Conversație rezumată",
+      tokens: "~{{tokens}} token-uri",
+      summarizing: "Se rezumă conversația...",
+      summarizing_step: "Se rezumă conversația ({{step}} din {{steps}})...",
+      title: "Rezumatul conversației",
+      description:
+        "Mesajele de mai sus rămân vizibile, dar modelul primește acest rezumat în loc de ele.",
+      chats_summarized: "Conversații rezumate",
+      tokens_saved: "Token-uri economisite",
+      before: "Înainte",
+      after: "După",
+      stopped: "Rezumarea a fost oprită. Conversația nu a fost modificată.",
+      failed: "Conversația nu a putut fi rezumată.",
+    },
+    loading_chat_history: "Se încarcă istoricul conversației...",
+    loading_chat_recalling: "Reîncarc conversația noastră...",
+    loading_chat_remembering: "Îmi amintesc despre ce am vorbit...",
     attachments_processing:
       "Fișierele atașate se procesează. Te rugăm să aștepți...",
     send_message: "Trimite mesaj",
@@ -587,6 +706,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Trimiteți toate",
       batch_next: "Următorul",
       answer_skipped: "[utilizatorul a sărit peste]",
+      email: {
+        send_title: "Trimite e-mail",
+        reply_title: "Trimite răspunsul",
+        draft_title: "Creează ciornă",
+        draft_reply_title: "Creează ciornă de răspuns",
+        update_draft_title: "Actualizează ciorna",
+        send_draft_title: "Trimite ciorna",
+        via_provider: "prin {{provider}}",
+        to: "Către:",
+        subject: "Subiect:",
+        add_recipient: "Adaugă destinatar",
+        remove_recipient: "Elimină {{email}}",
+        edit: "Editează",
+        done: "Gata",
+        deny: "Refuză",
+        sent_to: "Către {{recipients}}",
+        sent: "Trimis",
+        saved_to: "Ciornă salvată · Către {{recipients}}",
+        saved: "Ciornă salvată",
+        attachment_one: "Atașamente: {{count}}",
+        attachment_other: "Atașamente: {{count}}",
+        not_sent_denied: "Netrimis · agentului i s-a cerut să se oprească",
+        not_sent_timeout: "Netrimis · niciun răspuns la timp",
+        not_saved_denied: "Nesalvat · agentului i s-a cerut să se oprească",
+        not_saved_timeout: "Nesalvat · niciun răspuns la timp",
+        show_preview: "Afișează e-mailul",
+        hide_preview: "Ascunde e-mailul",
+      },
     },
     custom_skills: "Abilități personalizate",
     agent_flows: "Fluxuri de agenți",
@@ -637,6 +784,34 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Transcriere eșuată: {{error}}",
     export: "Exportați conversația sub forma de...",
     exporting: "Exportare...",
+    preset_img_description: "Generați o imagine pe baza unui text.",
+    generating_response: "Generarea răspunsului",
+    response_failed: "Nu am putut răspunde la mesaj.",
+    response_failed_reason: "Motiv: {{reason}}",
+    thought_in_progress: "Modelul analizează...",
+    thoughts: "Gânduri",
+    leave_generating: {
+      title: "Încetați să generați răspunsuri?",
+      description:
+        "În curând veți părăsi această conversație; acest lucru va opri modelul de a genera răspunsul și nu poate fi recuperat.",
+      cancel: "Anula",
+      confirm: "Continuă",
+    },
+    context_window: {
+      title: "Fereastra de context",
+      usage: "{{used}} / {{window}} token-uri",
+      estimates: "Numărul de token-uri este o estimare.",
+      parts: {
+        system: "System prompt",
+        tools: "Definițiile instrumentelor",
+        chat: "Mesaje în chat",
+        files: "Fișiere și documente",
+        other: "Altele (instrumente și rezultate de căutare, amintiri)",
+      },
+      attached_files: "Fișiere atașate ({{count}})",
+      tokens: "{{tokens}} token-uri",
+      no_files: "Niciun fișier atașat",
+    },
   },
   profile_settings: {
     edit_account: "Editează contul",
@@ -835,8 +1010,6 @@ const TRANSLATIONS = {
         description:
           "Permite-ți agentului să utilizeze SQL pentru a răspunde la întrebările tale, conectându-se la diverși furnizori de baze de date SQL.",
       },
-      default_skill:
-        "Implicit, această funcție este activată, dar puteți dezactiva-o dacă nu doriți ca agentul să o utilizeze.",
       filesystem: {
         title: "Acces la sistemul de fișiere",
         description:
@@ -1247,6 +1420,13 @@ const TRANSLATIONS = {
         description:
           "Permite reprezentantului să creeze sarcini programate repetitive direct din aplicație (de exemplu, „în fiecare zi de lucru la ora 9:00, rezumă e-mailurile mele și trimite-mi un raport”). Funcționalitatea este disponibilă doar în modul pentru utilizator unic.",
       },
+      generateImage: {
+        title: "Generați imagini",
+        description:
+          "Permiteți agenților să genereze imagini din conversații sau să editeze imaginile atașate la acestea, folosind furnizorul de generare de imagini configurat de dumneavoastră.",
+        noProvider:
+          "Nu este configurat niciun furnizor de generare a imaginilor, așa că această abilitate va eșua când agentul o folosește. <a>Configurați mai întâi un furnizor</a>.",
+      },
     },
     mcp: {
       title: "Servere MCP",
@@ -1260,7 +1440,7 @@ const TRANSLATIONS = {
       "start-server": "Pornește serverul MCP",
       "delete-server": "Șterge serverul MCP",
       "tool-count-warning":
-        "Acest server MCP are activate<b> instrumentele menționate</b>, care vor consuma context în fiecare sesiune de chat.<br />Luați în considerare dezactivarea instrumentelor nedorite pentru a economisi context.",
+        "Acest server MCP are <b>instrumente activate ({{count}})</b>, care vor consuma context în fiecare sesiune de chat.<br />Luați în considerare dezactivarea instrumentelor nedorite pentru a economisi context.",
       "startup-command": "Comanda de pornire",
       command: "Ordine",
       arguments: "Argumente",
@@ -1324,6 +1504,12 @@ const TRANSLATIONS = {
       title: "Branding & White-labeling",
       description:
         "Personalizează-ți instanța AnythingLLM cu branding personalizat.",
+      tabs: {
+        identity: "Identitate",
+        colors: "Culori",
+        sidebar: "Bară laterală",
+        browser: "Browser",
+      },
     },
     chat: {
       title: "Chat",
@@ -1404,6 +1590,41 @@ const TRANSLATIONS = {
         description:
           "Afișarea răspunsurilor HTML în răspunsurile asistentului.\nAcest lucru poate duce la o calitate a răspunsurilor mult mai bună, dar poate și la riscuri potențiale de securitate.",
       },
+      "disable-auto-scroll": {
+        title: "Dezactivați derularea automată",
+        description:
+          "Dezactivați derularea automată până la sfârșitul conversației atunci când se primesc mesaje noi.",
+      },
+      palette: {
+        title: "Paletă de culori",
+        description:
+          "Alege o paletă de culori. Aceasta se aplică atât pentru modul luminos, cât și pentru cel întunecat.",
+        enforced:
+          "Administratorul dumneavoastră a stabilit paleta de culori pentru această instanță.",
+        "default-badge": "Implicită",
+      },
+      "instance-palettes": {
+        title: "Palete de culori",
+        description:
+          "Faceți clic pe o paletă pentru a o face implicită pentru toți utilizatorii de pe această instanță. Paletele personalizate includ o culoare principală, care colorează fundalul, bara laterală și conținutul, precum și o culoare accent pentru butoane și link-uri.",
+        new: "Nouă paletă",
+        edit: "Editează paleta",
+        delete: "Șterge paleta",
+        name: "Numele paletei",
+        "name-required": "Dați un nume paletei.",
+        colors: {
+          main: "Culoarea principală",
+          accent: "Culoare de accent",
+        },
+        "preview-note":
+          "Modificările sunt previzualizate în toată aplicația și se salvează când faceți clic pe „Terminat”.",
+        done: "Terminat",
+        cancel: "Anulează",
+        enforce: "Aplică paleta implicită",
+        "enforce-description":
+          "Toți utilizatorii acestei instanțe folosesc paleta implicită și nu o pot modifica.",
+        "save-failed": "Salvarea paletelor de culori a eșuat: {{error}}",
+      },
     },
   },
   api: {
@@ -1430,6 +1651,36 @@ const TRANSLATIONS = {
         helper:
           "Opțional. Folosește un nume clar pentru a putea identifica această cheie mai târziu.",
       },
+      editTitle: "Editează permisiunile cheii API",
+      save: "Salvează",
+      scope: {
+        label: "Permisiuni",
+        helper: {
+          full: "Poate accesa și gestiona totul în această instanță.",
+          chat: "Conversații cu spațiile de lucru și în fire, crearea de fire noi și citirea istoricului de chat.",
+          workspace:
+            "Actualizarea sau ștergerea spațiilor de lucru, a documentelor încorporate și a firelor lor. Pentru conversații este nevoie de „Chat”.",
+          documents:
+            "Încărcarea, citirea și organizarea documentelor în depozitul comun de documente. O cheie limitată la anumite spații de lucru poate încărca doar în acele spații de lucru.",
+          openai:
+            "Folosirea endpoint-urilor compatibile cu OpenAI, inclusiv Chat completions cu spațiile de lucru ale cheii.",
+          embeds:
+            "Gestionarea chaturilor încorporate și citirea conversațiilor lor.",
+          mcp: "Listarea, pornirea, oprirea și eliminarea serverelor MCP, plus activarea sau dezactivarea instrumentelor lor. Adăugarea sau editarea unui server necesită „Acces complet”.",
+          users:
+            "Gestionarea utilizatorilor, invitațiilor și apartenenței la spațiile de lucru. Nu poate crea sau modifica administratori.",
+          sso: "Emiterea de tokenuri de autentificare care conectează ca orice utilizator, inclusiv administratori. Tratați această cheie ca pe o cheie cu acces complet.",
+        },
+      },
+      workspaces: {
+        label: "Limitează la anumite spații de lucru",
+        placeholder: "Selectează spații de lucru",
+        empty: "Nu s-au găsit spații de lucru",
+        helper:
+          "Fără limitare, permisiunile cheii se aplică tuturor spațiilor de lucru.",
+        instanceWide:
+          "Aceste permisiuni acționează asupra întregii instanțe și nu sunt limitate la spațiile de lucru selectate: {{scopes}}",
+      },
     },
     row: {
       copy: "Copiază cheia API",
@@ -1437,12 +1688,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Sigur doriți să dezactivați această cheie API?\nDupă aceea nu va mai putea fi folosită.\n\nAceastă acțiune este ireversibilă.",
+      edit: "Editează permisiunile",
+      noScopes: "Fără permisiuni",
+      noWorkspaces: "Fără spații de lucru",
     },
     table: {
       name: "Nume",
       key: "Cheie API",
       by: "Creat de",
       created: "Creat la",
+      scope: "Permisiuni",
+    },
+    scopes: {
+      full: "Acces complet",
+      chat: "Chat",
+      workspace: "Spații de lucru",
+      documents: "Documente",
+      openai: "Compatibil cu OpenAI",
+      embeds: "Chaturi încorporate",
+      mcp: "Servere MCP",
+      users: "Utilizatori",
+      sso: "SSO",
     },
   },
   llm: {
@@ -1459,6 +1725,11 @@ const TRANSLATIONS = {
         model_type: "Tip model",
         default: "Implicit",
         reasoning: "Raționament",
+        agent_api: "API agent",
+        agent_api_tooltip:
+          "API-ul folosit pentru apelurile agentului. Păstrați Chat Completions, cu excepția cazului în care implementarea dvs. necesită Responses API (de ex. GPT-6 cu instrumente). Nu toate modelele sau regiunile acceptă Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           "Dacă implementarea dvs. utilizează un model de raționament (o1, o1-mini, o3-mini, etc.), setați această opțiune la „Raționament”. În caz contrar, cererile dvs. de chat pot eșua.",
       },
@@ -1928,7 +2199,7 @@ const TRANSLATIONS = {
         "Alege router-ul pe care dorești să-l folosești pentru acest spațiu de lucru.",
       "no-routers-chat":
         "Nu există routere configurate. Creați unul în secțiunea Setări > Furnizori de AI > Router de model.",
-      "rule-count": "(__REGULI__)",
+      "rule-count": "({{count}} reguli)",
     },
     metrics: {
       "model-router-default": "Model de router",
@@ -1939,6 +2210,200 @@ const TRANSLATIONS = {
       "routed-to": "Trimis către <route>{{model}}</route>",
       "routed-to-rule":
         "Trasează spre <route>{{model}}</route> prin intermediul <rule>{{ruleTitle}}</rule>",
+    },
+  },
+  imageGeneration: {
+    title: "Preferințe privind generarea de imagini",
+    description:
+      "Configurați furnizorul utilizat pentru a genera imagini din comanda `/img`.",
+    provider: "Furnizor de servicii de generare de imagini",
+    card: {
+      "failed-to-load": "Imaginile nu s-au încărcat",
+      "alt-text": "Imaginea generată",
+      edit: "Editează",
+      download: "Descarcă",
+    },
+    pending: {
+      heading: "Crearea imaginii dumneavoastră…",
+      description:
+        "Acest lucru poate dura ceva timp. Va apărea aici imediat ce va fi gata.",
+      aborted: "Generarea imaginii a fost anulată.",
+    },
+  },
+  roles: {
+    title: "Roluri",
+    description:
+      "Fiecare utilizator are un rol. Rolurile predefinite nu pot fi modificate. Un rol personalizat poate folosi spațiile de lucru la care sunt adăugați utilizatorii săi, plus permisiunile alese de dvs. Doar administratorii pot gestiona rolurile. Ștergerea unui rol personalizat mută utilizatorii săi înapoi la rolul Standard.",
+    "new-role": "Rol nou",
+    table: {
+      role: "Rol",
+      permissions: "Permisiuni",
+      users: "Utilizatori",
+    },
+    "built-in": "Predefinit",
+    "chat-only": "Doar chat.",
+    edit: "Editează",
+    delete: "Șterge",
+    "delete-confirm": "Sigur doriți să ștergeți rolul {{role}}?",
+    "delete-users-note":
+      "Utilizatori cu acest rol: {{count}}. Aceștia vor deveni utilizatori Standard.",
+    "delete-irreversible": "Această acțiune este ireversibilă.",
+    deleted: "Rol șters.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Poate vedea și face orice în sistem.",
+      },
+      manager: {
+        label: "Manager",
+        summary:
+          "Deține toate permisiunile pentru spații de lucru și utilizatori. Nu poate modifica conexiunile LLM, vectorDB, embedder sau alte conexiuni.",
+      },
+      default: {
+        label: "Standard",
+        summary:
+          "Poate trimite doar mesaje, cu atașamente de fișiere, în spațiile de lucru la care este adăugat.",
+      },
+    },
+    modal: {
+      "create-title": "Creează un rol",
+      "edit-title": "Editează rolul {{role}}",
+      name: "Numele rolului",
+      "name-placeholder": "Încărcător de documente",
+      permissions: "Permisiuni",
+      "permissions-hint":
+        "Utilizatorii cu acest rol pot chatta întotdeauna în spațiile de lucru la care sunt adăugați. Alegeți ce altceva pot face.",
+      error: "Eroare: {{error}}",
+      cancel: "Anulează",
+      save: "Salvează rolul",
+      create: "Creează rolul",
+    },
+    hint: {
+      title: "Permisiuni",
+      chat: "Pot trimite mesaje în spațiile de lucru la care sunt adăugați.",
+      "no-providers":
+        "Nu pot modifica conexiunile LLM, vectorDB, embedder sau alte conexiuni.",
+    },
+    groups: {
+      workspace: {
+        title: "Spații de lucru și utilizatori",
+        description:
+          "Un manager deține toate acestea. Un utilizator Standard doar atașează fișiere la chat-uri.",
+      },
+      system: {
+        title: "Administrare sistem",
+        description:
+          "Doar administratorii dețin acestea implicit. Acordați-le cu grijă.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Acces la toate spațiile de lucru",
+        description:
+          "Deschide orice spațiu de lucru fără a fi adăugat în el. Fără această permisiune, rolul ajunge doar la spațiile de lucru în care utilizatorul este membru, iar celelalte permisiuni pentru spații de lucru se aplică doar acolo.",
+      },
+      workspacesCreate: {
+        title: "Creează spații de lucru",
+        description: "Creează spații de lucru noi. Creatorul devine membru.",
+      },
+      workspacesManage: {
+        title: "Gestionează setările spațiilor de lucru",
+        description:
+          "Modifică setările și promptul unui spațiu de lucru, resetează baza sa de date vectorială sau șterge spațiul.",
+      },
+      workspacesMembers: {
+        title: "Gestionează membrii spațiilor de lucru",
+        description: "Alege ce utilizatori fac parte dintr-un spațiu de lucru.",
+      },
+      documentsAttach: {
+        title: "Atașează fișiere la chat-uri",
+        description:
+          "Atașează fișiere și imagini la un chat. Acestea sunt citite doar pentru acel chat și nu sunt adăugate la documentele spațiului de lucru. Utilizatorii Standard au această permisiune.",
+      },
+      documentsManage: {
+        title: "Gestionează documentele spațiilor de lucru",
+        description:
+          "Încarcă și încorporează documente în baza de cunoștințe a unui spațiu de lucru, le elimină și folosește conectorii de date. Biblioteca de documente este comună, deci acest rol vede fiecare document încărcat pe instanță.",
+      },
+      usersManage: {
+        title: "Gestionează utilizatorii",
+        description:
+          "Creează, editează, suspendă și șterge utilizatori. Pot acorda doar roluri cu cel mult permisiunile proprii și nu pot atinge niciodată un administrator.",
+      },
+      invitesManage: {
+        title: "Gestionează invitațiile",
+        description: "Creează și dezactivează linkuri de invitație.",
+      },
+      chatsViewAll: {
+        title: "Vezi toate chat-urile",
+        description:
+          "Vezi, exportă și șterge chat-urile tuturor utilizatorilor.",
+      },
+      customizationManage: {
+        title: "Personalizează instanța",
+        description:
+          "Modifică numele, logo-ul, linkurile din subsol și alte setări de aspect ale instanței.",
+      },
+      browserExtensionManage: {
+        title: "Folosește extensia pentru browser",
+        description:
+          "Creează și folosește chei API pentru extensia pentru browser.",
+      },
+      localModelsManage: {
+        title: "Gestionează modelele integrate",
+        description:
+          "Descarcă și elimină modele pentru motorul LLM integrat, acolo unde este activat.",
+      },
+      aiProvidersManage: {
+        title: "Gestionează furnizorii de AI",
+        description:
+          "Modifică setările LLM, ale bazei de date vectoriale, ale embedder-ului, ale împărțirii textului, ale generării de imagini, ale vocii și transcrierii, precum și routerele de modele.",
+        warning:
+          "Aceasta decide unde sunt trimise toate chat-urile și documentele de pe instanță și expune setările furnizorilor.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gestionează promptul implicit de sistem",
+        description:
+          "Modifică promptul de sistem cu care pornesc noile spații de lucru.",
+      },
+      promptVariablesManage: {
+        title: "Gestionează variabilele promptului de sistem",
+        description:
+          "Creează, editează și șterge variabile ale promptului de sistem.",
+      },
+      agentSkillsManage: {
+        title: "Gestionează abilitățile agentului",
+        description:
+          "Activează și dezactivează abilitățile agentului pentru instanță și le configurează, precum și gestionează fluxurile agentului, serverele MCP și abilitățile importate.",
+        warning:
+          "Serverele MCP și abilitățile importate rulează cod pe server, deci acest rol este aproape de accesul de administrator.",
+      },
+      communityHubManage: {
+        title: "Folosește Community Hub",
+        description:
+          "Conectează instanța la Community Hub și importă sau publică elemente.",
+        warning: "Abilitățile agentului importate rulează cod pe server.",
+      },
+      embedsManage: {
+        title: "Gestionează embed-urile de chat",
+        description:
+          "Creează, editează și șterge widgeturile embed de chat pentru orice spațiu de lucru și vezi și exportă conversațiile lor.",
+      },
+      eventLogsManage: {
+        title: "Vezi jurnalele de evenimente",
+        description: "Vezi și șterge jurnalele de evenimente ale instanței.",
+      },
+      apiKeysManage: {
+        title: "Gestionează cheile API pentru dezvoltatori",
+        description: "Creează și șterge chei API pentru dezvoltatori.",
+        warning:
+          "O cheie API pentru dezvoltatori poate face orice poate face un administrator, inclusiv să creeze administratori.",
+      },
+      mobileManage: {
+        title: "Gestionează AnythingLLM Mobile",
+        description:
+          "Asociază și elimină dispozitive AnythingLLM Mobile. Un dispozitiv asociat acționează ca utilizatorul care l-a asociat.",
+      },
     },
   },
 };

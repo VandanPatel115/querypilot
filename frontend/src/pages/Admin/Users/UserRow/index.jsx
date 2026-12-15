@@ -1,20 +1,30 @@
+import moment from "moment";
 import { useRef, useState } from "react";
 import { titleCase } from "text-case";
 import Admin from "@/models/admin";
 import EditUserModal from "./EditUserModal";
 import showToast from "@/utils/toast";
 import { useModal } from "@/hooks/useModal";
-import ModalWrapper from "@/components/ModalWrapper";
+import Modal from "@/components/lib/Modal";
+import { canGrant, isAdmin, permissionsFor } from "@/utils/permissions";
 
-const ModMap = {
-  admin: ["admin", "manager", "default"],
-  manager: ["manager", "default"],
-  default: [],
-};
+/**
+ * Admins can change any user. Anyone else can change a user who is not an
+ * admin and holds no permission they do not hold themselves. The server
+ * enforces the same rule.
+ */
+function canModifyUser(currUser, user) {
+  if (isAdmin(currUser)) return true;
+  if (user.role === "admin") return false;
+  return canGrant(permissionsFor(currUser), permissionsFor(user));
+}
 
-export default function UserRow({ currUser, user }) {
+export default function UserRow({ currUser, user, roles = [] }) {
   const rowRef = useRef(null);
-  const canModify = ModMap[currUser?.role || "default"].includes(user.role);
+  const canModify = canModifyUser(currUser, user);
+  const roleLabel =
+    roles.find((role) => role.name === user.role)?.label ??
+    titleCase(user.role);
   const [suspended, setSuspended] = useState(user.suspended === 1);
   const { isOpen, openModal, closeModal } = useModal();
   const handleSuspend = async () => {
@@ -62,8 +72,8 @@ export default function UserRow({ currUser, user }) {
         <th scope="row" className="px-6 whitespace-nowrap">
           {user.username}
         </th>
-        <td className="px-6">{titleCase(user.role)}</td>
-        <td className="px-6">{user.createdAt}</td>
+        <td className="px-6">{roleLabel}</td>
+        <td className="px-6">{moment(user.createdAt).format("lll")}</td>
         <td className="px-6 flex items-center gap-x-6 h-full mt-2">
           {canModify && (
             <button
@@ -91,13 +101,13 @@ export default function UserRow({ currUser, user }) {
           )}
         </td>
       </tr>
-      <ModalWrapper isOpen={isOpen}>
+      <Modal isOpen={isOpen} onClose={closeModal}>
         <EditUserModal
           currentUser={currUser}
           user={user}
           closeModal={closeModal}
         />
-      </ModalWrapper>
+      </Modal>
     </>
   );
 }

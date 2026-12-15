@@ -53,6 +53,7 @@ const TRANSLATIONS = {
     "workspaces-name": "Darba telpas nosaukums",
     selection: "Modeļa izvēle",
     saving: "Saglabā...",
+    saved: "Saglabāts",
     save: "Saglabāt izmaiņas",
     previous: "Iepriekšējā lapa",
     next: "Nākamā lapa",
@@ -67,6 +68,7 @@ const TRANSLATIONS = {
     stopped: "Apstājās",
     loading: "Ielāde",
     refresh: "Atjaunot",
+    noResults: "Netika atrasti rezultāti",
   },
   settings: {
     title: "Instances iestatījumi",
@@ -110,6 +112,8 @@ const TRANSLATIONS = {
     },
     "scheduled-jobs": "Plānotas darba uzdevumi",
     "model-router": "Modeļa routers",
+    "image-generation": "Attēlu ģenerēšana",
+    roles: "Lomas",
   },
   login: {
     "multi-user": {
@@ -137,6 +141,35 @@ const TRANSLATIONS = {
       uploadDocument: "August failu",
     },
     greeting: "Kā es varu jums šodien palīdzēt?",
+    greetings: {
+      anytime: {
+        working_on: "Pie kā mēs strādājam?",
+        on_your_mind: "Kas jums prātā?",
+        where_to_start: "Ar ko sāksim?",
+        ready: "Gatavs, kad būsiet gatavi.",
+        think_it_through: "Pārdomāsim to rūpīgi.",
+      },
+      morning: {
+        good_morning: "Labrīt",
+        first_today: "Labrīt. Ar ko šodien sāksim?",
+        fresh_start: "Jauns sākums. Ar ko sāksim?",
+      },
+      afternoon: {
+        good_afternoon: "Labdien",
+        tackling: "Labdien. Kam ķersimies klāt?",
+        next_on_list: "Kas nākamais sarakstā?",
+        keep_moving: "Turpināsim.",
+      },
+      evening: {
+        good_evening: "Labvakar",
+        finish_strong: "Labvakar. Pabeigsim dienu ar uzviju.",
+      },
+      night: {
+        midnight_oil: "Strādājat līdz vēlai naktij?",
+        late_one: "Gara nakts? Pārdomāsim to rūpīgi.",
+        still_up: "Vēl nomodā? Gatavs, kad būsiet gatavi.",
+      },
+    },
   },
   "new-workspace": {
     title: "Jauna darba telpa",
@@ -199,7 +232,7 @@ const TRANSLATIONS = {
       query: {
         title: "Vaicājums",
         description:
-          'sniedz atbildes <b>tikai__, </b>ja dokumenta konteksts ir atrasts.<br />Lai izmantotu rīkus, jums būs jāizmanto komanda "@agent".',
+          'sniedz atbildes <b>tikai, </b>ja dokumenta konteksts ir atrasts.<br />Lai izmantotu rīkus, jums būs jāizmanto komanda "@agent".',
       },
       automatic: {
         description:
@@ -244,7 +277,27 @@ const TRANSLATIONS = {
       title: "LLM Temperatūra",
       "desc-end":
         "Jo lielāks skaitlis, jo radošākas atbildes. Dažiem modeļiem tas var novest pie nesaprotamām atbildēm, ja iestatīts pārāk augsts.",
+      placeholder: "Nodrošinātāja noklusējums",
     },
+    reasoning_effort: {
+      title: "Spriešanas piepūle",
+      default: "Nodrošinātāja noklusējums",
+      cannot_disable: "Šis modelis nevar izslēgt spriešanu.",
+      levels: {
+        off: "Izslēgts",
+        on: "Ieslēgts",
+        minimal: "Minimāla",
+        low: "Zema",
+        medium: "Vidēja",
+        high: "Augsta",
+        xhigh: "Ļoti augsta",
+        max: "Maksimāla",
+      },
+    },
+    token_limit_reached:
+      "Atbildē tika sasniegts maksimālais izvades tokenu limits. Palieliniet modeļa maksimālo izvades tokenu skaitu, lai varētu saņemt garākas atbildes.",
+    no_response: "Modelis nespēja atbildēt.",
+    agent_session_exited: "Jūs beidzāt aģenta sesiju.",
   },
   "vector-workspace": {
     identifier: "Vektoru datubāzes identifikators",
@@ -321,8 +374,6 @@ const TRANSLATIONS = {
         description:
           "Ļauj savam pārstāvim izmantot SQL, lai atbildētu uz jūsu jautājumiem, savienojoties ar dažādiem SQL datubāzes sniedzējiem.",
       },
-      default_skill:
-        "Par iestatījumu, šī spēja ir aktivizēta, taču jūs varat to izslēgt, ja nevēlaties, lai tā būtu pieejama aģentam.",
       filesystem: {
         title: "Failu sistēmas piekļuves tiesības",
         description:
@@ -728,6 +779,13 @@ const TRANSLATIONS = {
         description:
           'Ļauj aģentam izveidot atkārtotus plānotus darbus no čata (piemēram, "katru darba dienu plkst. 9:00 nosūtīt man savu e-pasta kopsavilkumu un nosūtīt ziņu"). Pieejams tikai vienam lietotājam.',
       },
+      generateImage: {
+        title: "Izveidot attēlus",
+        description:
+          "Ļauj aģentam ģenerēt attēlus no sarunas, vai rediģēt attēlus, kas pievienoti sarunai, izmantojot konfigurētu attēlu ģenerēšanas pakalpojumu.",
+        noProvider:
+          "Nav iestatīts attēlu ģenerēšanas nodrošinātājs, tāpēc šī prasme neizdosies, kad aģents to izmantos. Vispirms <a>iestatiet nodrošinātāju</a>.",
+      },
     },
     mcp: {
       title: "MCP serveri",
@@ -740,7 +798,7 @@ const TRANSLATIONS = {
       "start-server": "Sākt MCP serveri",
       "delete-server": "Dzēst MCP serveri",
       "tool-count-warning":
-        "Šis MCP servers ir aktivizētas <b> instrumenti, kas izmantos kontekstu katrā sarunā.</b> Iespējams, ir labāk deaktivizēt nevēlamus instrumentus, lai saglabātu kontekstu.",
+        "Šim MCP serverim ir <b>aktivizēti instrumenti ({{count}})</b>, kas izmantos kontekstu katrā sarunā.<br />Apsveriet nevēlamo instrumentu deaktivizēšanu, lai taupītu kontekstu.",
       "startup-command": "Sākuma komanda",
       command: "Instrukcijas",
       arguments: "Pamatatpersonas",
@@ -801,6 +859,12 @@ const TRANSLATIONS = {
       title: "Zīmolrade un identitāte",
       description:
         "Pielāgojiet savu AnythingLLM instanci ar pielāgotu zīmolradi.",
+      tabs: {
+        identity: "Identitāte",
+        colors: "Krāsas",
+        sidebar: "Sānjosla",
+        browser: "Pārlūks",
+      },
     },
     chat: {
       title: "Saruna",
@@ -878,6 +942,41 @@ const TRANSLATIONS = {
         description:
           "Ievietojiet HTML atbildes palīdzības atbildēs.\nTas var novērst daudz augstāku atbildes kvalitātes līmeni, taču arī var radīt potenciālas drošības riskus.",
       },
+      "disable-auto-scroll": {
+        title: "Atspējot automātisko skrološanu",
+        description:
+          "Atstāviet automātisko skrološanu uz sarunas beigām, kad saņemts jauns sūtījums.",
+      },
+      palette: {
+        title: "Krāsu palete",
+        description:
+          "Izvēlieties krāsu paleti. Tā attiecas gan uz gaišo, gan tumšo režīmu.",
+        enforced:
+          "Jūsu administrators ir iestatījis krāsu paleti šai instancei.",
+        "default-badge": "Pēc noklusējuma",
+      },
+      "instance-palettes": {
+        title: "Krāsu paletes",
+        description:
+          "Noklikšķiniet uz paletes, lai padarītu to par noklusējuma paleti visiem šīs instances lietotājiem. Pielāgotās paletes veido galvenā krāsa, kas iekrāso fonu, sānjoslu un saturu, un akcenta krāsa pogām un saitēm.",
+        new: "Jauna palete",
+        edit: "Rediģēt paleti",
+        delete: "Dzēst paleti",
+        name: "Paletes nosaukums",
+        "name-required": "Piešķiriet paletei nosaukumu.",
+        colors: {
+          main: "Galvenā krāsa",
+          accent: "Akcenta krāsa",
+        },
+        "preview-note":
+          'Izmaiņas tiek priekšskatītas visā lietotnē un tiek saglabātas, kad noklikšķināt uz "Gatavs".',
+        done: "Gatavs",
+        cancel: "Atcelt",
+        enforce: "Piemērot noklusējuma paleti",
+        "enforce-description":
+          "Visi šīs instances lietotāji izmanto noklusējuma paleti un nevar to mainīt.",
+        "save-failed": "Neizdevās saglabāt krāsu paletes: {{error}}",
+      },
     },
   },
   api: {
@@ -904,6 +1003,35 @@ const TRANSLATIONS = {
         helper:
           "Nav obligāti. Izmantojiet saprotamu nosaukumu, lai vēlāk šo atslēgu būtu viegli atpazīt.",
       },
+      editTitle: "Rediģēt API atslēgas atļaujas",
+      save: "Saglabāt",
+      scope: {
+        label: "Atļaujas",
+        helper: {
+          full: "Var piekļūt visam šajā instancē un to pārvaldīt.",
+          chat: "Tērzēt ar darba telpām un pavedienos, sākt jaunus pavedienus un lasīt tērzēšanas vēsturi.",
+          workspace:
+            "Atjaunināt vai dzēst darba telpas, to iegultos dokumentus un pavedienus. Tērzēšanai nepieciešama atļauja “Tērzēšana”.",
+          documents:
+            "Augšupielādēt, lasīt un kārtot dokumentus kopīgajā dokumentu krātuvē. Atslēga, kas ierobežota ar noteiktām darba telpām, var augšupielādēt tikai šajās darba telpās.",
+          openai:
+            "Izmantot ar OpenAI saderīgos galapunktus, tostarp Chat completions ar atslēgas darba telpām.",
+          embeds: "Pārvaldīt sarunu ietveres un lasīt to sarunas.",
+          mcp: "Uzskaitīt, palaist, apturēt un noņemt MCP serverus, kā arī ieslēgt un izslēgt to rīkus. Servera pievienošanai vai rediģēšanai nepieciešama “Pilna piekļuve”.",
+          users:
+            "Pārvaldīt lietotājus, ielūgumus un darba telpu dalību. Nevar izveidot vai mainīt administratorus.",
+          sso: "Izsniegt pieteikšanās pilnvaras, ar kurām var pieteikties kā jebkurš lietotājs, arī administrators. Uzskatiet šo atslēgu par pilnas piekļuves atslēgu.",
+        },
+      },
+      workspaces: {
+        label: "Ierobežot ar noteiktām darba telpām",
+        placeholder: "Atlasīt darba telpas",
+        empty: "Darba telpas netika atrastas",
+        helper:
+          "Bez ierobežojuma atslēgas atļaujas attiecas uz visām darba telpām.",
+        instanceWide:
+          "Šīs atļaujas darbojas visā instancē un neaprobežojas ar atlasītajām darba telpām: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopēt API atslēgu",
@@ -911,12 +1039,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Vai tiešām vēlaties deaktivizēt šo API atslēgu?\nPēc tam to vairs nevarēs izmantot.\n\nŠo darbību nevar atsaukt.",
+      edit: "Rediģēt atļaujas",
+      noScopes: "Nav atļauju",
+      noWorkspaces: "Nav darba telpu",
     },
     table: {
       name: "Nosaukums",
       key: "API atslēga",
       by: "Izveidoja",
       created: "Izveidots",
+      scope: "Atļaujas",
+    },
+    scopes: {
+      full: "Pilna piekļuve",
+      chat: "Tērzēšana",
+      workspace: "Darba telpas",
+      documents: "Dokumenti",
+      openai: "Saderīgs ar OpenAI",
+      embeds: "Sarunu ietveres",
+      mcp: "MCP serveri",
+      users: "Lietotāji",
+      sso: "SSO",
     },
   },
   llm: {
@@ -934,6 +1077,11 @@ const TRANSLATIONS = {
         model_type: "Modeļa veids",
         default: "Standarta",
         reasoning: "Pamatojums",
+        agent_api: "Aģenta API",
+        agent_api_tooltip:
+          "API, ko izmanto aģenta izsaukumiem. Atstājiet Chat Completions, ja vien jūsu izvietošanai nav nepieciešams Responses API (piem., GPT-6 ar rīkiem). Ne visi modeļi vai reģioni atbalsta Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           'Ja jūsu lietojums izmanto loģiskā modelī (o1, o1-mini, o3-mini utt.), norādiet, ka tas ir "Loģisks". Citi gadījumā jūsu sarunu pieprasījumi var neizpildīties.',
       },
@@ -1011,6 +1159,7 @@ const TRANSLATIONS = {
       message: "Ziņojums",
       response: "Atbilde",
       at: "Nosūtīts",
+      feedback: "Atsauksmes",
     },
   },
   event: {
@@ -1161,10 +1310,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Dokumenti",
       "data-connectors": "Datu savienotāji",
-      "desktop-only":
-        "Šo iestatījumu rediģēšana ir pieejama tikai galddatora ierīcē. Lūdzu, piekļūstiet šai lapai savā galddatorā, lai turpinātu.",
-      dismiss: "Noraidīt",
-      editing: "Rediģēšana",
     },
     directory: {
       "my-documents": "Mani dokumenti",
@@ -1184,6 +1329,25 @@ const TRANSLATIONS = {
       save_embed: "Saglabāt un iegult",
       "total-documents_one": "{{count}} dokumenta",
       "total-documents_other": "{{count}} dokumenti",
+      "search-results_one": "Rezultāts {{count}}",
+      "search-results_other": "Rezultāti {{count}}",
+      "in-workspace": "Darba telpā",
+      "upload-files": "Augšupielādēt failus",
+      "add-link": "Ievietojiet saiti",
+      "selected-count_one": "{{count}} izvēlēts",
+      "selected-count_other": "{{count}} izvēlēts",
+      "move-to-folder": "Pārvietojiet uz folderu",
+      "ready-to-embed_one": "Faila {{count}} sagatavots, lai to ievietotu.",
+      "ready-to-embed_other": "Faili {{count}} ir gatavi ievietošanai",
+      "add-to-queue": "Pievienot rindai",
+      staged: "Sagatavs ievietošanai",
+      pinned: "Izceltā",
+      watching: "Skatīšanās",
+      pin: "Saglabāt darba zonā",
+      unpin: "Izvēlieties, kā atbrīvot darba vietu",
+      watch: "Aizliedziet izmaiņas",
+      unwatch: "pārtrauciet novērot",
+      "remove-from-workspace": "Noņem no darba zonas",
     },
     upload: {
       "processor-offline": "Dokumentu apstrādātājs nav pieejams",
@@ -1222,8 +1386,56 @@ const TRANSLATIONS = {
       watch_explained_block3_end: " administratora skata.",
       accept: "Labi, sapratu",
     },
+    gitea: {
+      name: "Gitea Repo",
+      description:
+        "Ievietojiet visu publisko vai privāto repozitāru no jebkuras Gitea instancē vienā darbībā.",
+      URL: "Gitea repozitorija URL",
+      URL_explained:
+        "Veidotā repozitāra URL, ko vēlaties izveidot savā Gitea instancē – atbalstītas arī pašnomājās instalācijas.",
+      token: "Gitea piekļuves atslēga",
+      optional: "pēc izvēles",
+      token_explained:
+        "Nepieciešams piekļuves tokens, lai iegūtu privātus repozitārus vai repozitārus, kas atrodas serveros, kur nepieciešama autentifikācija.",
+      token_explained_start: "Bez",
+      token_explained_link1: "Piekļuves tokens",
+      token_explained_end:
+        "Tikai tie repozitāri, kas ir pieejami jūsu Gitea instalācijas izmantošanai, var tikt apkopoti.",
+      ignores: "Faila ignorēšana",
+      git_ignore:
+        "Saraksts formātā `.gitignore`, kas paredzēts, lai ignorētu specifiskus failus, kad tiek veikta kolekcija. Nospiediet Enter pēc katra ieraksta, ko vēlaties saglabāt.",
+      task_explained:
+        "Kad visi faili būs saglabāti, tie būs pieejami, lai tos varētu ievietot darba vietās dokumentu izvēlēšanās funkcijā.",
+      branch: "Pasta mape, no kuras vēlaties izveidot kopijas.",
+      branch_loading: "— Pārbaudes pieejamos veidus —",
+      branch_explained:
+        "Pasta darbvietu, no kuras vēlaties lejupielādēt failus.",
+      token_information:
+        "Bez aizpildot <b>Gitea piekļuves atslēgu</b>, šis datu savienojums varēs vēlēt tikai failus no repozitāriem, kas ir <b>atvērti un pieejami</b> jūsu Gitea instancē.",
+    },
   },
   chat_window: {
+    preset_compact_description:
+      "Apkopojiet šo sarunu, lai atbrīvotu tās konteksta logu.",
+    compaction: {
+      compact_chat: "Apkopot sarunu, lai atbrīvotu vietu",
+      summarized: "Saruna apkopota",
+      tokens: "~{{tokens}} tokeni",
+      summarizing: "Sarunas apkopošana...",
+      summarizing_step: "Sarunas apkopošana ({{step}} no {{steps}})...",
+      title: "Sarunas kopsavilkums",
+      description:
+        "Iepriekš redzamie ziņojumi joprojām tiek rādīti, taču modelim to vietā tiek nodots šis kopsavilkums.",
+      chats_summarized: "Apkopotās sarunas",
+      tokens_saved: "Ietaupītie tokeni",
+      before: "Pirms",
+      after: "Pēc",
+      stopped: "Apkopošana ir apturēta. Jūsu saruna nav mainīta.",
+      failed: "Sarunu nevarēja apkopot.",
+    },
+    loading_chat_history: "Ielādē tērzēšanas vēsturi...",
+    loading_chat_recalling: "Atjaunoju mūsu sarunu...",
+    loading_chat_remembering: "Atceros, par ko runājām...",
     send_message: "Sūtīt ziņojumu",
     attach_file: "Pievienot failu šim čatam",
     text_size: "Mainīt teksta izmēru.",
@@ -1317,6 +1529,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Iesniedziet visus",
       batch_next: "Nākamais",
       answer_skipped: "[lietotājs nepiespēra]",
+      email: {
+        send_title: "Sūtīt e-pastu",
+        reply_title: "Sūtīt atbildi",
+        draft_title: "Izveidot melnrakstu",
+        draft_reply_title: "Izveidot atbildes melnrakstu",
+        update_draft_title: "Atjaunināt melnrakstu",
+        send_draft_title: "Sūtīt melnrakstu",
+        via_provider: "caur {{provider}}",
+        to: "Kam:",
+        subject: "Temats:",
+        add_recipient: "Pievienot adresātu",
+        remove_recipient: "Noņemt {{email}}",
+        edit: "Rediģēt",
+        done: "Gatavs",
+        deny: "Noraidīt",
+        sent_to: "Kam: {{recipients}}",
+        sent: "Nosūtīts",
+        saved_to: "Melnraksts saglabāts · Kam: {{recipients}}",
+        saved: "Melnraksts saglabāts",
+        attachment_one: "Pielikumi: {{count}}",
+        attachment_other: "Pielikumi: {{count}}",
+        not_sent_denied: "Nav nosūtīts · aģentam lika apstāties",
+        not_sent_timeout: "Nav nosūtīts · laikā nav atbildes",
+        not_saved_denied: "Nav saglabāts · aģentam lika apstāties",
+        not_saved_timeout: "Nav saglabāts · laikā nav atbildes",
+        show_preview: "Rādīt e-pastu",
+        hide_preview: "Slēpt e-pastu",
+      },
     },
     custom_skills: "Pielāgotas prasmes",
     agent_flows: "Aģentu plūsmas",
@@ -1366,6 +1606,34 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Transkripcija neizdevās: {{error}}",
     export: "Eksportēt čatu kā...",
     exporting: "Eksporteris…",
+    preset_img_description: "Izveidot attēlu no teksta norādījuma",
+    generating_response: "Atbildes izveide",
+    response_failed: "Neizdevās atbildēt uz ziņojumu.",
+    response_failed_reason: "Iemesls: {{reason}}",
+    thought_in_progress: "Modeļim ir domas...",
+    thoughts: "Domas",
+    leave_generating: {
+      title: "Kas ir novērst atbildes generēšanu?",
+      description:
+        "Jūs gatavojaties iziet no šīs sarunas, un tas apturēs modeli, kas varētu atbildēt, un šo nevarēs atkāties.",
+      cancel: "Atcelt",
+      confirm: "Turpināt",
+    },
+    context_window: {
+      title: "Konteksta logs",
+      usage: "{{used}} / {{window}} tokeni",
+      estimates: "Tokenu skaits ir aptuvens.",
+      parts: {
+        system: "Sistēmas norādījumi",
+        tools: "Rīku definīcijas",
+        chat: "Sarunas ziņojumi",
+        files: "Faili un dokumenti",
+        other: "Citi (rīku un meklēšanas rezultāti, atmiņas)",
+      },
+      attached_files: "Pievienotie faili ({{count}})",
+      tokens: "{{tokens}} tokeni",
+      no_files: "Nav pievienoti faili",
+    },
   },
   profile_settings: {
     edit_account: "Rediģēt kontu",
@@ -1926,6 +2194,198 @@ const TRANSLATIONS = {
       "routed-to": "Sūtīts uz <route>{{model}}</route>",
       "routed-to-rule":
         "Aizvedēts pa <route>{{model}}</route> ceļu, izmantojot <rule>{{ruleTitle}}</rule>",
+    },
+  },
+  imageGeneration: {
+    title: "Attēla veidošanas preferences",
+    description:
+      "Iestatiet pakalpojumu, ko izmanto attēlu ģenerēšanai no `/img` komandas.",
+    provider: "Attēlu ģenerēšanas pakalpojumu sniedzējs",
+    card: {
+      "failed-to-load": "Attēlam izdevās neizveidoties",
+      "alt-text": "Sintetizēts attēls",
+      edit: "Rediģēt",
+      download: "Lejupielādēt",
+    },
+    pending: {
+      heading: "Ierakstiet savu attēlu...",
+      description:
+        "Tam varbūt būs nepieciešams laiks. Tas tiks publicēts šeit, kad tas būs gatavs.",
+      aborted: "Attēla izveide tika pārtraukta.",
+    },
+  },
+  roles: {
+    title: "Lomas",
+    description:
+      "Katram lietotājam ir viena loma. Iebūvētās lomas nevar mainīt. Pielāgotā loma var sarunāties darba telpās, kurām lietotāji ir pievienoti, papildus izvēlētajām atļaujām. Lomas var pārvaldīt tikai administratori. Pielāgotas lomas dzēšana pārvieto tās lietotājus atpakaļ uz standarta lomu.",
+    "new-role": "Jauna loma",
+    table: {
+      role: "Loma",
+      permissions: "Atļaujas",
+      users: "Lietotāji",
+    },
+    "built-in": "Iebūvētā",
+    "chat-only": "Tikai sarunas.",
+    edit: "Rediģēt",
+    delete: "Dzēst",
+    "delete-confirm": "Vai tiešām vēlaties dzēst lomu {{role}}?",
+    "delete-users-note":
+      "Lietotāji ar šo lomu: {{count}}. Viņi kļūs par standarta lietotājiem.",
+    "delete-irreversible": "Šo darbību nevar atsaukt.",
+    deleted: "Loma dzēsta.",
+    builtin: {
+      admin: {
+        label: "Administrators",
+        summary: "Var redzēt un darīt visu sistēmā.",
+      },
+      manager: {
+        label: "Vadītājs",
+        summary:
+          "Ir visas darba telpu un lietotāju atļaujas. Nevar mainīt LLM, vectorDB, embedder vai citus savienojumus.",
+      },
+      default: {
+        label: "Standarta",
+        summary:
+          "Var sūtīt sarunas ar failu pielikumiem tikai darba telpās, kurām tas ir pievienots.",
+      },
+    },
+    modal: {
+      "create-title": "Izveidot lomu",
+      "edit-title": "Rediģēt lomu {{role}}",
+      name: "Lomas nosaukums",
+      "name-placeholder": "Dokumentu augšupielādētājs",
+      permissions: "Atļaujas",
+      "permissions-hint":
+        "Lietotāji ar šo lomu vienmēr var sarunāties darba telpās, kurām viņi ir pievienoti. Izvēlieties, ko viņi vēl var darīt.",
+      error: "Kļūda: {{error}}",
+      cancel: "Atcelt",
+      save: "Saglabāt lomu",
+      create: "Izveidot lomu",
+    },
+    hint: {
+      title: "Atļaujas",
+      chat: "Var sūtīt sarunas darba telpās, kurām tie ir pievienoti.",
+      "no-providers":
+        "Nevar mainīt LLM, vectorDB, embedder vai citus savienojumus.",
+    },
+    groups: {
+      workspace: {
+        title: "Darba telpas un lietotāji",
+        description:
+          "Vadītājs patur visas šīs atļaujas. Standarta lietotājs tikai pievieno failus sarunām.",
+      },
+      system: {
+        title: "Sistēmas administrēšana",
+        description:
+          "Pēc noklusējuma šīs atļaujas patur tikai administratori. Piešķiriet tās uzmanīgi.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Piekļūt visām darba telpām",
+        description:
+          "Atvērt jebkuru darba telpu, nebūdams tās dalībnieks. Bez šīs atļaujas loma sasniedz tikai darba telpas, kurās lietotājs ir dalībnieks, un citas darba telpu atļaujas attiecas tikai uz tām.",
+      },
+      workspacesCreate: {
+        title: "Izveidot darba telpas",
+        description:
+          "Izveidot jaunas darba telpas. Veidotājs kļūst par dalībnieku.",
+      },
+      workspacesManage: {
+        title: "Pārvaldīt darba telpas iestatījumus",
+        description:
+          "Mainīt darba telpas iestatījumus un uzvedni, atiestatīt tās vectorDB vai dzēst to.",
+      },
+      workspacesMembers: {
+        title: "Pārvaldīt darba telpas dalībniekus",
+        description: "Izvēlēties, kuri lietotāji pieder darba telpai.",
+      },
+      documentsAttach: {
+        title: "Pievienot failus sarunām",
+        description:
+          "Pievienot failus un attēlus sarunai. Tie tiek nolasīti tikai šai sarunai un netiek pievienoti darba telpas dokumentiem. Standarta lietotājiem šī atļauja ir.",
+      },
+      documentsManage: {
+        title: "Pārvaldīt darba telpas dokumentus",
+        description:
+          "Augšupielādēt un ievietot dokumentus darba telpas zināšanu bāzē, noņemt tos un izmantot datu savienotājus. Dokumentu bibliotēka ir kopīga, tāpēc šī loma redz visus instancē augšupielādētos dokumentus.",
+      },
+      usersManage: {
+        title: "Pārvaldīt lietotājus",
+        description:
+          "Izveidot, rediģēt, apturēt un dzēst lietotājus. Viņi var piešķirt tikai tādas lomas, kurās nav vairāk atļauju nekā viņu pašu, un nekad nevar skart administratoru.",
+      },
+      invitesManage: {
+        title: "Pārvaldīt ielūgumus",
+        description: "Izveidot un deaktivizēt ielūgumu saites.",
+      },
+      chatsViewAll: {
+        title: "Skatīt visas sarunas",
+        description: "Skatīt, eksportēt un dzēst visu lietotāju sarunas.",
+      },
+      customizationManage: {
+        title: "Pielāgot instanci",
+        description:
+          "Mainīt instances nosaukumu, logotipu, kājenes saites un citus izskata iestatījumus.",
+      },
+      browserExtensionManage: {
+        title: "Izmantot pārlūka paplašinājumu",
+        description: "Izveidot un izmantot pārlūka paplašinājuma API atslēgas.",
+      },
+      localModelsManage: {
+        title: "Pārvaldīt iebūvētos modeļus",
+        description:
+          "Lejupielādēt un noņemt modeļus iebūvētajam LLM dzinējam, ja tas ir iespējots.",
+      },
+      aiProvidersManage: {
+        title: "Pārvaldīt AI nodrošinātājus",
+        description:
+          "Mainīt LLM, vectorDB, embedder, teksta sadalīšanas, attēlu ģenerēšanas, balss un transkripcijas iestatījumus, kā arī modeļu maršrutētājus.",
+        warning:
+          "Tas nosaka, kur tiek sūtīta katra saruna un dokuments instancē, un atklāj nodrošinātāju iestatījumus.",
+      },
+      defaultSystemPromptManage: {
+        title: "Pārvaldīt noklusējuma sistēmas uzvedni",
+        description:
+          "Mainīt sistēmas uzvedni, ar kuru sākas jaunas darba telpas.",
+      },
+      promptVariablesManage: {
+        title: "Pārvaldīt sistēmas uzvednes mainīgos",
+        description: "Izveidot, rediģēt un dzēst sistēmas uzvednes mainīgos.",
+      },
+      agentSkillsManage: {
+        title: "Pārvaldīt aģenta prasmes",
+        description:
+          "Ieslēgt un izslēgt aģenta prasmes instancei un tās konfigurēt, kā arī pārvaldīt aģenta plūsmas, MCP serverus un importētās prasmes.",
+        warning:
+          "MCP serveri un importētās prasmes izpilda kodu serverī, tāpēc tas ir tuvu administratora piekļuvei.",
+      },
+      communityHubManage: {
+        title: "Izmantot Sabiedrisko centru",
+        description:
+          "Savienot instanci ar Sabiedrisko centru un importēt vai publicēt vienumus.",
+        warning: "Importētās aģenta prasmes izpilda kodu serverī.",
+      },
+      embedsManage: {
+        title: "Pārvaldīt sarunas ietveres",
+        description:
+          "Izveidot, rediģēt un dzēst sarunas ietveres logrīkus jebkurai darba telpai, kā arī skatīt un eksportēt to sarunas.",
+      },
+      eventLogsManage: {
+        title: "Skatīt notikumu žurnālus",
+        description: "Skatīt un notīrīt instances notikumu žurnālus.",
+      },
+      apiKeysManage: {
+        title: "Pārvaldīt izstrādātāja API atslēgas",
+        description: "Izveidot un dzēst izstrādātāja API atslēgas.",
+        warning:
+          "Izstrādātāja API atslēga var darīt visu, ko var administrators, tostarp izveidot administratorus.",
+      },
+      mobileManage: {
+        title: "Pārvaldīt AnythingLLM Mobile",
+        description:
+          "Savienot pārī un noņemt AnythingLLM Mobile ierīces. Savienota ierīce darbojas kā lietotājs, kurš to savienoja pārī.",
+      },
     },
   },
 };

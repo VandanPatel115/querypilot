@@ -50,6 +50,7 @@ const TRANSLATIONS = {
     "workspaces-name": "工作區名稱",
     selection: "模型選擇",
     saving: "儲存中...",
+    saved: "已儲存",
     save: "儲存變更",
     previous: "上一頁",
     next: "下一頁",
@@ -64,6 +65,7 @@ const TRANSLATIONS = {
     stopped: "停止",
     loading: "載入",
     refresh: "重新整理",
+    noResults: "未找到任何結果",
   },
   settings: {
     title: "系統設定",
@@ -107,6 +109,8 @@ const TRANSLATIONS = {
     },
     "scheduled-jobs": "預約排定的工作",
     "model-router": "模型路由器",
+    "image-generation": "圖像生成",
+    roles: "角色",
   },
   login: {
     "multi-user": {
@@ -227,7 +231,27 @@ const TRANSLATIONS = {
       title: "LLM 溫度",
       "desc-end":
         "數值越高，創意度越高。對於某些模型，設定過高可能會導致不連貫的回應。",
+      placeholder: "供應商預設值",
     },
+    reasoning_effort: {
+      title: "推理強度",
+      default: "供應商預設值",
+      cannot_disable: "此模型無法關閉推理。",
+      levels: {
+        off: "關閉",
+        on: "開啟",
+        minimal: "最低",
+        low: "低",
+        medium: "中",
+        high: "高",
+        xhigh: "極高",
+        max: "最高",
+      },
+    },
+    token_limit_reached:
+      "回應已達到最大輸出token限制。請增加模型的最大輸出token數量，以便產生更長的回應。",
+    no_response: "模型未能回應。",
+    agent_session_exited: "你已結束代理程式工作階段。",
   },
   "vector-workspace": {
     identifier: "向量資料庫識別碼",
@@ -299,7 +323,6 @@ const TRANSLATIONS = {
         description:
           "讓您的智慧代理人能夠利用 SQL 查詢來回答您的問題，只需連接到不同的 SQL 資料庫提供者即可。",
       },
-      default_skill: "這項技能預設為啟用；若不希望智慧代理人使用，也可以停用。",
       filesystem: {
         title: "檔案系統存取",
         description:
@@ -669,6 +692,13 @@ const TRANSLATIONS = {
         description:
           "允許經理根據聊天內容，設定重複執行的工作（例如：「每天早上9點，請自動整理我的收件匣並將摘要發送至我的電子郵件」）。僅適用於單一使用者模式。",
       },
+      generateImage: {
+        title: "產生圖像",
+        description:
+          "讓代理能夠根據聊天內容生成圖片，或編輯與對話相關聯的圖片，並使用您已設定的圖片產生服務。",
+        noProvider:
+          "尚未設定圖像生成供應商，因此代理使用此技能時將會失敗。請先<a>設定供應商</a>。",
+      },
     },
     mcp: {
       title: "MCP 伺服器",
@@ -680,7 +710,7 @@ const TRANSLATIONS = {
       "start-server": "啟動 MCP 伺服器",
       "delete-server": "刪除 MCP 伺服器",
       "tool-count-warning":
-        "這個 MCP 伺服器已啟用 <b> 工具，這些工具會消耗聊天中的語境 </b>。建議停用不需要的工具，以節省語境。",
+        "這個 MCP 伺服器已啟用 <b>{{count}} 個工具</b>，這些工具會在每次聊天中消耗語境。<br />建議停用不需要的工具，以節省語境。",
       "startup-command": "啟動指令",
       command: "指令",
       arguments: "辯論",
@@ -754,6 +784,33 @@ const TRANSLATIONS = {
         placeholder: "正式環境整合",
         helper: "選填。請使用易於辨識的名稱，方便你之後識別這把金鑰。",
       },
+      editTitle: "編輯 API 金鑰權限範圍",
+      save: "儲存",
+      scope: {
+        label: "權限範圍",
+        helper: {
+          full: "可以存取並管理此執行個體上的所有內容。",
+          chat: "在工作區與討論串中聊天、建立新討論串，並查看聊天記錄。",
+          workspace:
+            "更新或刪除工作區及其已嵌入的文件與討論串。聊天需要「聊天」權限。",
+          documents:
+            "在共用文件庫中上傳、查看及整理文件。限定於特定工作區的金鑰只能上傳到這些工作區。",
+          openai:
+            "使用與 OpenAI 相容的端點，包括在金鑰的工作區中使用 Chat completions。",
+          embeds: "管理對話嵌入並查看其聊天記錄。",
+          mcp: "列出、啟動、停止及移除 MCP 伺服器，並啟用或停用其工具。新增或編輯伺服器需要「完整存取」。",
+          users: "管理使用者、邀請及工作區成員。無法建立或變更管理員。",
+          sso: "簽發可以任何使用者（包括管理員）身分登入的權杖。請將此金鑰視為完整存取金鑰。",
+        },
+      },
+      workspaces: {
+        label: "僅限特定工作區",
+        placeholder: "選擇工作區",
+        empty: "找不到工作區",
+        helper: "未限定時，金鑰的權限範圍適用於所有工作區。",
+        instanceWide:
+          "以下權限範圍作用於整個執行個體，不受所選工作區限制：{{scopes}}",
+      },
     },
     row: {
       copy: "複製 API 金鑰",
@@ -761,12 +818,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "確定要停用此 API 金鑰嗎？\n停用後將無法再使用。\n\n此操作無法復原。",
+      edit: "編輯權限範圍",
+      noScopes: "無權限範圍",
+      noWorkspaces: "無工作區",
     },
     table: {
       name: "名稱",
       key: "API 金鑰",
       by: "建立者",
       created: "建立時間",
+      scope: "權限範圍",
+    },
+    scopes: {
+      full: "完整存取",
+      chat: "聊天",
+      workspace: "工作區",
+      documents: "文件",
+      openai: "OpenAI 相容",
+      embeds: "對話嵌入",
+      mcp: "MCP 伺服器",
+      users: "使用者",
+      sso: "SSO",
     },
   },
   llm: {
@@ -783,6 +855,11 @@ const TRANSLATIONS = {
         model_type: "模型類型",
         default: "預設",
         reasoning: "推理",
+        agent_api: "代理 API",
+        agent_api_tooltip:
+          "代理呼叫所使用的 API。除非您的部署需要 Responses API（例如搭配工具的 GPT-6），否則請保留 Chat Completions。並非所有模型或區域都支援 Responses API。",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           "如果您的部署使用推理模型（例如 o1、o1-mini、o3-mini 等），請將此設定設為「推理」。否則，您的對話請求可能會失敗。",
       },
@@ -855,6 +932,7 @@ const TRANSLATIONS = {
       message: "訊息",
       response: "回應",
       at: "傳送時間",
+      feedback: "回饋",
     },
   },
   event: {
@@ -979,10 +1057,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "文件",
       "data-connectors": "資料連接器",
-      "desktop-only":
-        "編輯這些設定僅在桌面裝置上可用。請在桌面上開啟此頁面以繼續。",
-      dismiss: "忽略",
-      editing: "編輯中",
     },
     directory: {
       "my-documents": "我的文件",
@@ -1002,6 +1076,25 @@ const TRANSLATIONS = {
       save_embed: "儲存並嵌入",
       "total-documents_one": "{{count}} 文件",
       "total-documents_other": "{{count}} 文件",
+      "search-results_one": "{{count}} 結果",
+      "search-results_other": "{{count}} 的結果",
+      "in-workspace": "在工作空間",
+      "upload-files": "上傳檔案",
+      "add-link": "添加連結",
+      "selected-count_one": "已選取 {{count}} 個",
+      "selected-count_other": "已選取 {{count}} 個",
+      "move-to-folder": "移動至資料夾",
+      "ready-to-embed_one": "{{count}} 檔案已準備好嵌入",
+      "ready-to-embed_other": "{{count}} 檔案已準備好嵌入",
+      "add-to-queue": "加入購物車",
+      staged: "準備好嵌入",
+      pinned: "已標記",
+      watching: "觀看",
+      pin: "將檔案釘選到工作空間",
+      unpin: "從工作區移除",
+      watch: "請留意是否有變動",
+      unwatch: "停止觀察變化",
+      "remove-from-workspace": "從工作空間移除",
     },
     upload: {
       "processor-offline": "文件處理器無法使用",
@@ -1047,8 +1140,51 @@ const TRANSLATIONS = {
       processing_time: "這可能需要一段時間，具體取決於您的 Vault 大小。",
       vault_warning: "為避免任何衝突，請確保您的 Obsidian Vault 目前未開啟。",
     },
+    gitea: {
+      name: "GitEA 儲存庫",
+      description:
+        "只需單擊，即可從任何 Gitea 實例導入整個公共或私有的儲存庫。",
+      URL: "Gitea 儲存庫網址",
+      URL_explained: "您希望在您的 Gitea 實例中收集的倉庫 URL – 支持自建實例。",
+      token: "Gitea 訪問權限代碼",
+      optional: "可選",
+      token_explained:
+        "需要訪問權限才能存取私有倉庫或在需要驗證的伺服器上的倉庫。",
+      token_explained_start: "沒有…",
+      token_explained_link1: "訪問權杖",
+      token_explained_end: "只能從您的 Gitea 實例公開提供的儲存庫中進行收集。",
+      ignores: "忽略檔案",
+      git_ignore:
+        "使用 `.gitignore` 格式列出要排除的檔案，以便在收集時忽略這些檔案。 按下回車鍵後，您可以保存您想要排除的每一項。",
+      task_explained:
+        "完成後，所有檔案都會可供在文件選取器中嵌入到工作空間中使用。",
+      branch: "您希望從哪個分支收集檔案。",
+      branch_loading: "– 正在載入可用的分支 –",
+      branch_explained: "您想要從哪個分支收集檔案。",
+      token_information:
+        "如果沒有填寫 <b>Gitea 存取權杖</b>, 這個資料連接器只能從您 Gitea 實例中<b>公開可讀</b>的儲藏庫收集檔案。",
+    },
   },
   chat_window: {
+    preset_compact_description: "總結此對話，以釋放其上下文視窗。",
+    compaction: {
+      compact_chat: "總結對話以釋放空間",
+      summarized: "對話已摘要",
+      tokens: "~{{tokens}} Token",
+      summarizing: "正在總結對話...",
+      summarizing_step: "正在總結對話（{{step}}/{{steps}}）...",
+      title: "對話摘要",
+      description: "上方的訊息仍會顯示，但模型會改用這份摘要，而不是這些訊息。",
+      chats_summarized: "已摘要的對話",
+      tokens_saved: "節省的 Token",
+      before: "之前",
+      after: "之後",
+      stopped: "已停止總結。您的對話未變更。",
+      failed: "無法總結此對話。",
+    },
+    loading_chat_history: "正在載入聊天記錄...",
+    loading_chat_recalling: "正在回顧我們的對話...",
+    loading_chat_remembering: "正在回想我們聊過的內容...",
     send_message: "傳送訊息",
     attach_file: "將檔案附加到這段對話",
     text_size: "調整文字大小。",
@@ -1134,6 +1270,34 @@ const TRANSLATIONS = {
       batch_submit_all: "提交所有",
       batch_next: "接下來",
       answer_skipped: "[使用者跳過]",
+      email: {
+        send_title: "傳送郵件",
+        reply_title: "傳送回覆",
+        draft_title: "建立草稿",
+        draft_reply_title: "建立回覆草稿",
+        update_draft_title: "更新草稿",
+        send_draft_title: "傳送草稿",
+        via_provider: "透過 {{provider}}",
+        to: "收件者：",
+        subject: "主旨：",
+        add_recipient: "新增收件者",
+        remove_recipient: "移除 {{email}}",
+        edit: "編輯",
+        done: "完成",
+        deny: "拒絕",
+        sent_to: "收件者：{{recipients}}",
+        sent: "已傳送",
+        saved_to: "草稿已儲存 · 收件者：{{recipients}}",
+        saved: "草稿已儲存",
+        attachment_one: "{{count}} 個附件",
+        attachment_other: "{{count}} 個附件",
+        not_sent_denied: "未傳送 · 已要求代理停止",
+        not_sent_timeout: "未傳送 · 未及時回應",
+        not_saved_denied: "未儲存 · 已要求代理停止",
+        not_saved_timeout: "未儲存 · 未及時回應",
+        show_preview: "顯示郵件",
+        hide_preview: "隱藏郵件",
+      },
     },
     custom_skills: "客製化技能",
     agent_flows: "代理人流",
@@ -1181,6 +1345,33 @@ const TRANSLATIONS = {
     stt_transcription_failed: "轉錄失敗：{{error}}",
     export: "匯出對話內容為…",
     exporting: "出口...",
+    preset_img_description: "根據文字提示，生成圖像。",
+    generating_response: "產生回應",
+    response_failed: "無法回覆訊息。",
+    response_failed_reason: "原因：{{reason}}",
+    thought_in_progress: "正在思考…",
+    thoughts: "想法、思緒",
+    leave_generating: {
+      title: "停止生成回應？",
+      description: "您即將結束本次對話，這會阻止模型生成回應，而且無法恢復。",
+      cancel: "取消",
+      confirm: "繼續",
+    },
+    context_window: {
+      title: "上下文視窗",
+      usage: "{{used}} / {{window}} Token",
+      estimates: "Token 數量僅為估計值。",
+      parts: {
+        system: "系統提示詞",
+        tools: "工具定義",
+        chat: "聊天訊息",
+        files: "檔案與文件",
+        other: "其他（工具與搜尋結果、記憶）",
+      },
+      attached_files: "已附加檔案 ({{count}})",
+      tokens: "{{tokens}} Token",
+      no_files: "未附加任何檔案",
+    },
   },
   profile_settings: {
     edit_account: "編輯帳戶",
@@ -1210,6 +1401,12 @@ const TRANSLATIONS = {
     branding: {
       title: "品牌與白標設定",
       description: "透過自訂品牌元素，將 AnythingLLM 白標化。",
+      tabs: {
+        identity: "身份",
+        colors: "顏色",
+        sidebar: "側邊欄",
+        browser: "瀏覽器",
+      },
     },
     chat: {
       title: "對話",
@@ -1279,6 +1476,37 @@ const TRANSLATIONS = {
         description:
           "在助理回應中渲染 HTML 內容。\n這能顯著提升呈現精細度，但也可能帶來潛在安全風險。",
       },
+      "disable-auto-scroll": {
+        title: "停用自動捲動功能",
+        description: "當收到新訊息時，取消自動將聊天視窗滾動到底部的功能。",
+      },
+      palette: {
+        title: "調色盤",
+        description: "選擇調色盤。適用於淺色與深色模式。",
+        enforced: "您的管理員已為此系統設定調色盤。",
+        "default-badge": "預設值",
+      },
+      "instance-palettes": {
+        title: "調色盤",
+        description:
+          "點擊調色盤即可將其設為此系統所有人的預設值。自訂調色盤由主要顏色（用於背景、側邊欄與內容）以及用於按鈕與連結的強調色組成。",
+        new: "新增調色盤",
+        edit: "編輯調色盤",
+        delete: "刪除調色盤",
+        name: "調色盤名稱",
+        "name-required": "請為調色盤命名。",
+        colors: {
+          main: "主要顏色",
+          accent: "強調色",
+        },
+        "preview-note":
+          "變更會在整個應用程式中預覽，並在您點擊「完成」時儲存。",
+        done: "完成",
+        cancel: "取消",
+        enforce: "強制使用預設調色盤",
+        "enforce-description": "此系統中的所有人都使用預設調色盤，且無法變更。",
+        "save-failed": "無法儲存調色盤：{{error}}",
+      },
     },
   },
   "main-page": {
@@ -1288,6 +1516,35 @@ const TRANSLATIONS = {
       uploadDocument: "上傳文件",
     },
     greeting: "今天想做什麼？",
+    greetings: {
+      anytime: {
+        working_on: "我們要做些什麼？",
+        on_your_mind: "你在想什麼？",
+        where_to_start: "我們從哪裡開始？",
+        ready: "隨時準備就緒。",
+        think_it_through: "我們來好好想一想。",
+      },
+      morning: {
+        good_morning: "早安",
+        first_today: "早安。今天先做什麼？",
+        fresh_start: "新的開始。從哪裡著手？",
+      },
+      afternoon: {
+        good_afternoon: "午安",
+        tackling: "午安。我們要處理什麼？",
+        next_on_list: "清單上的下一項是什麼？",
+        keep_moving: "我們繼續推進吧。",
+      },
+      evening: {
+        good_evening: "晚上好",
+        finish_strong: "晚上好。我們漂亮收尾吧。",
+      },
+      night: {
+        midnight_oil: "還在挑燈夜戰？",
+        late_one: "忙到這麼晚？我們來好好想一想。",
+        still_up: "還沒睡？隨時準備就緒。",
+      },
+    },
   },
   "keyboard-shortcuts": {
     title: "鍵盤快速鍵",
@@ -1473,35 +1730,35 @@ const TRANSLATIONS = {
     },
   },
   scheduledJobs: {
-    title: "預約排定的工作",
-    enableNotifications: "啟用瀏覽器通知，以便收到工作結果",
+    title: "排程工作",
+    enableNotifications: "啟用工作結果的瀏覽器通知",
     description:
-      "建立可重複執行的 AI 任務，並設定執行時間表。每個任務會執行一個指令，並可選地使用工具，然後將結果儲存以供後續檢閱。",
-    newJob: "新的工作",
+      "建立依排程重複執行的 AI 任務。每項工作會執行提示詞、視需要使用工具，並儲存結果供您檢閱。",
+    newJob: "新增工作",
     loading: "載入中...",
-    emptyTitle: "目前沒有預約的任務",
-    emptySubtitle: "先從一個開始。",
+    emptyTitle: "尚無排程工作",
+    emptySubtitle: "建立一項工作以開始使用。",
     table: {
-      name: "姓名",
-      schedule: "時間表",
+      name: "名稱",
+      schedule: "排程",
       status: "狀態",
-      lastRun: "最後一次",
-      nextRun: "下一次活動",
-      actions: "行動",
+      lastRun: "上次執行",
+      nextRun: "下次執行",
+      actions: "操作",
     },
-    confirmDelete: "您確定要刪除這個預約的任務嗎？",
+    confirmDelete: "您確定要刪除這項排程工作嗎？",
     toast: {
-      deleted: "已刪除",
-      triggered: "工作已成功啟動",
-      triggerFailed: "未能觸發工作",
-      triggerSkipped: "目前，這個項目已經啟動。",
+      deleted: "工作已刪除",
+      triggered: "工作已成功觸發",
+      triggerFailed: "無法觸發工作",
+      triggerSkipped: "這項工作已有一個執行作業正在進行。",
       killed: "工作已成功停止",
-      killFailed: "未能成功終止工作",
+      killFailed: "無法停止工作",
     },
     row: {
-      neverRun: "請勿急於完成",
-      viewRuns: "觀看次數",
-      runNow: "現在就開始行動",
+      neverRun: "從未執行",
+      viewRuns: "檢視執行記錄",
+      runNow: "立即執行",
       enable: "啟用",
       disable: "停用",
       edit: "編輯",
@@ -1509,16 +1766,16 @@ const TRANSLATIONS = {
     },
     modal: {
       titleEdit: "編輯排程工作",
-      titleNew: "新的排程工作",
-      nameLabel: "姓名",
+      titleNew: "新增排程工作",
+      nameLabel: "名稱",
       namePlaceholder: "例如：每日新聞摘要",
-      promptLabel: "提示",
-      promptPlaceholder: "指示內容為：在每次執行時執行...",
-      scheduleLabel: "時間表",
-      modeBuilder: "建築師",
+      promptLabel: "提示詞",
+      promptPlaceholder: "每次執行時要使用的指示...",
+      scheduleLabel: "排程",
+      modeBuilder: "建構器",
       modeCustom: "客製化",
       cronPlaceholder: "Cron 運算式（例如：0 9 * * *）",
-      currentSchedule: "目前時間表：",
+      currentSchedule: "目前排程：",
       toolsLabel: "工具（可選）",
       toolsDescription:
         "請選擇此工作可以使用的工具。如果沒有選擇任何工具，則工作將不使用任何工具。",
@@ -1531,12 +1788,12 @@ const TRANSLATIONS = {
       updateJob: "更新工作",
       createJob: "建立工作",
       jobUpdated: "工作資訊已更新",
-      jobCreated: "已創建工作",
+      jobCreated: "工作已建立",
     },
     builder: {
       fallbackWarning:
         "這個表達方式無法透過視覺編輯來修改。請選擇「自訂」選項來保留它，或修改以下內容以覆蓋它。",
-      run: "跑步",
+      run: "執行",
       frequency: {
         minute: "每分鐘",
         hour: "每小時",
@@ -1544,51 +1801,51 @@ const TRANSLATIONS = {
         week: "每週",
         month: "每月",
       },
-      every: "每一個",
+      every: "每",
       minuteOne: "1 分鐘",
       minuteOther: "{{count}} 分鐘",
       atMinute: "每分鐘",
       pastEveryHour: "過去每小時",
       at: "在",
-      on: "關於",
+      on: "於",
       onDay: "在某一天",
       ofEveryMonth: "每個月",
       weekdays: {
-        sun: "太陽",
-        mon: "星期一",
+        sun: "週日",
+        mon: "週一",
         tue: "週二",
         wed: "星期三",
-        thu: "星期四",
+        thu: "週四",
         fri: "週五",
-        sat: "星期六",
+        sat: "週六",
       },
     },
     runHistory: {
-      back: "返回工作機會",
-      title: "運行歷史：{{name}}",
-      schedule: "時間表：",
-      emptyTitle: "目前這個工作尚未有任何進展。",
-      emptySubtitle: "現在執行此任務，並查看結果。",
-      runNow: "立即行動",
+      back: "返回工作列表",
+      title: "執行記錄：{{name}}",
+      schedule: "排程：",
+      emptyTitle: "這項工作尚無執行記錄",
+      emptySubtitle: "立即執行工作並查看結果。",
+      runNow: "立即執行",
       table: {
         status: "狀態",
-        started: "開始",
-        duration: "時間",
+        started: "開始時間",
+        duration: "執行時間",
         error: "錯誤",
       },
       stopJob: "停止工作",
     },
     runDetail: {
-      loading: "載入執行記錄詳細...",
-      notFound: "未找到程式。",
+      loading: "正在載入執行記錄詳細資料...",
+      notFound: "找不到執行記錄。",
       back: "返回",
-      unknownJob: "未知的職位",
+      unknownJob: "未知工作",
       runHeading: "{{name}} — 執行 #{{id}}",
-      duration: "時間：{{value}}",
-      creating: "創作...",
-      threadFailed: "未能建立執行緒",
+      duration: "執行時間：{{value}}",
+      creating: "建立中...",
+      threadFailed: "無法建立對話串",
       sections: {
-        prompt: "提示",
+        prompt: "提示詞",
         error: "錯誤",
         thinking: "想法 ({{count}})",
         toolCalls: "工具呼叫 ({{count}})",
@@ -1597,15 +1854,15 @@ const TRANSLATIONS = {
         metrics: "指標",
       },
       metrics: {
-        promptTokens: "提示詞：",
-        completionTokens: "完成標記：",
+        promptTokens: "提示詞 Token：",
+        completionTokens: "回應 Token：",
       },
       stopJob: "停止工作",
       killing: "停止...",
       continueInThread: "繼續聊天",
     },
     toolCall: {
-      arguments: "論點：",
+      arguments: "引數：",
       showResult: "顯示結果",
       hideResult: "隱藏結果",
     },
@@ -1625,8 +1882,8 @@ const TRANSLATIONS = {
       completed: "已完成",
       failed: "失敗",
       timed_out: "時間到",
-      running: "跑步",
-      queued: "排隊",
+      running: "執行中",
+      queued: "排隊中",
     },
   },
   "model-router": {
@@ -1687,9 +1944,9 @@ const TRANSLATIONS = {
       "calculated-no-conditions":
         "沒有任何限制 — 路線為 <route>{{route}}</route>",
       "calculated-single-condition":
-        "如果符合 <prop>、{{property}}、</prop> 的條件，則前往 {{comparator}}、<val>、「{{value}}」、</val>，然後前往 <route>、{{route}}、</route>。",
+        "如果 <prop>{{property}}</prop> {{comparator}} <val>「{{value}}」</val>，則將路線設定為 <route>{{route}}</route>",
       "calculated-multi-condition":
-        "如果 {{quantifier}} 符合 <cond> 的條件，則將路線設定為 </cond>{{route}}</route>",
+        "如果符合 <cond>{{conditions}}</cond> 中的{{quantifier}}條件，則將路線設定為 <route>{{route}}</route>",
       "comparator-contains": "包含",
       "comparator-matches": "比賽",
       "comparator-between": "之間",
@@ -1796,6 +2053,186 @@ const TRANSLATIONS = {
       "routed-to": "已路由至 <route>{{model}}</route>",
       "routed-to-rule":
         "經由 <route> {{model}} </route>，並通過 <rule> {{ruleTitle}} </rule> 進行。",
+    },
+  },
+  imageGeneration: {
+    title: "圖像生成偏好",
+    description: "設定用於從 `/img` 命令生成圖像的提供者。",
+    provider: "圖像生成服務供應商",
+    card: {
+      "failed-to-load": "圖片無法載入",
+      "alt-text": "生成的圖像",
+      edit: "編輯",
+      download: "下載",
+    },
+    pending: {
+      heading: "正在生成您的圖片…",
+      description: "這可能需要一些時間。當內容準備好後，它就會在這裡顯示出來。",
+      aborted: "圖像生成已取消。",
+    },
+  },
+  roles: {
+    title: "角色",
+    description:
+      "每位使用者都有一個角色。內建角色無法變更。自訂角色可以在其使用者所加入的工作區中聊天，並擁有您選擇的權限。只有管理員可以管理角色。刪除自訂角色後，其使用者會回到預設角色。",
+    "new-role": "新增角色",
+    table: {
+      role: "角色",
+      permissions: "權限",
+      users: "使用者",
+    },
+    "built-in": "內建",
+    "chat-only": "僅限聊天。",
+    edit: "編輯",
+    delete: "刪除",
+    "delete-confirm": "確定要刪除角色 {{role}} 嗎？",
+    "delete-users-note":
+      "具有此角色的使用者：{{count}}。他們將成為預設使用者。",
+    "delete-irreversible": "此操作無法復原。",
+    deleted: "角色已刪除。",
+    builtin: {
+      admin: {
+        label: "管理員",
+        summary: "可以檢視並執行系統中的所有操作。",
+      },
+      manager: {
+        label: "經理",
+        summary:
+          "擁有所有工作區與使用者權限。無法變更 LLM、向量資料庫、嵌入器或其他連線。",
+      },
+      default: {
+        label: "預設",
+        summary: "只能在被加入的工作區中傳送聊天，並可附加檔案。",
+      },
+    },
+    modal: {
+      "create-title": "建立角色",
+      "edit-title": "編輯角色 {{role}}",
+      name: "角色名稱",
+      "name-placeholder": "文件上傳者",
+      permissions: "權限",
+      "permissions-hint":
+        "具有此角色的使用者一律可以在其所加入的工作區中聊天。請選擇他們還能做的其他事情。",
+      error: "錯誤：{{error}}",
+      cancel: "取消",
+      save: "儲存角色",
+      create: "建立角色",
+    },
+    hint: {
+      title: "權限",
+      chat: "可以在其所加入的工作區中傳送聊天。",
+      "no-providers": "無法變更 LLM、向量資料庫、嵌入器或其他連線。",
+    },
+    groups: {
+      workspace: {
+        title: "工作區與使用者",
+        description: "經理擁有以上全部權限。預設使用者只能在聊天中附加檔案。",
+      },
+      system: {
+        title: "系統管理",
+        description: "預設只有管理員擁有這些權限，請謹慎授予。",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "存取所有工作區",
+        description:
+          "無需加入即可開啟每個工作區。若沒有此權限，此角色只能存取使用者所屬的工作區，其其他工作區權限也只適用於該處。",
+      },
+      workspacesCreate: {
+        title: "建立工作區",
+        description: "建立新的工作區。建立者會成為成員。",
+      },
+      workspacesManage: {
+        title: "管理工作區設定",
+        description:
+          "變更工作區的設定與提示詞、重設其向量資料庫或刪除該工作區。",
+      },
+      workspacesMembers: {
+        title: "管理工作區成員",
+        description: "選擇哪些使用者屬於某個工作區。",
+      },
+      documentsAttach: {
+        title: "在聊天中附加檔案",
+        description:
+          "在聊天中附加檔案與圖片。這些內容僅供該聊天讀取，不會加入工作區的文件。預設使用者擁有此權限。",
+      },
+      documentsManage: {
+        title: "管理工作區文件",
+        description:
+          "將文件上傳並嵌入工作區的知識庫、移除文件，並使用資料連接器。文件庫為共用，因此此角色可以看到執行個體上所有已上傳的文件。",
+      },
+      usersManage: {
+        title: "管理使用者",
+        description:
+          "建立、編輯、停用及刪除使用者。他們只能指派權限不超過自身的角色，且不能操作管理員。",
+      },
+      invitesManage: {
+        title: "管理邀請",
+        description: "建立並停用邀請連結。",
+      },
+      chatsViewAll: {
+        title: "檢視所有聊天",
+        description: "檢視、匯出及刪除所有使用者的聊天。",
+      },
+      customizationManage: {
+        title: "自訂執行個體",
+        description: "變更執行個體的名稱、標誌、頁尾連結及其他外觀設定。",
+      },
+      browserExtensionManage: {
+        title: "使用瀏覽器擴充功能",
+        description: "建立並使用瀏覽器擴充功能 API 金鑰。",
+      },
+      localModelsManage: {
+        title: "管理內建模型",
+        description: "在內建 LLM 引擎啟用時，下載並移除其模型。",
+      },
+      aiProvidersManage: {
+        title: "管理 AI 供應商",
+        description:
+          "變更 LLM、向量資料庫、嵌入器、文字分割、圖像生成、語音與轉錄設定，以及模型路由器。",
+        warning:
+          "此設定會決定執行個體上每個聊天與文件的傳送位置，並會公開供應商設定。",
+      },
+      defaultSystemPromptManage: {
+        title: "管理預設系統提示",
+        description: "變更新工作區預設使用的系統提示。",
+      },
+      promptVariablesManage: {
+        title: "管理系統提示變數",
+        description: "建立、編輯及刪除系統提示變數。",
+      },
+      agentSkillsManage: {
+        title: "管理智慧代理人技能",
+        description:
+          "為執行個體開啟或關閉智慧代理人技能並進行設定，並管理代理人流程、MCP 伺服器與匯入的技能。",
+        warning:
+          "MCP 伺服器與匯入的技能會在伺服器上執行程式碼，因此接近管理員權限。",
+      },
+      communityHubManage: {
+        title: "使用 Community Hub",
+        description: "將執行個體連接至 Community Hub，並匯入或發布項目。",
+        warning: "匯入的智慧代理人技能會在伺服器上執行程式碼。",
+      },
+      embedsManage: {
+        title: "管理對話嵌入",
+        description:
+          "為任何工作區建立、編輯及刪除對話嵌入小工具，並檢視與匯出其對話。",
+      },
+      eventLogsManage: {
+        title: "檢視事件記錄",
+        description: "檢視並清除執行個體的事件記錄。",
+      },
+      apiKeysManage: {
+        title: "管理開發者 API 金鑰",
+        description: "建立並刪除開發者 API 金鑰。",
+        warning: "開發者 API 金鑰可以執行管理員能做的所有事，包括建立管理員。",
+      },
+      mobileManage: {
+        title: "管理 AnythingLLM Mobile",
+        description:
+          "配對及移除 AnythingLLM Mobile 裝置。已配對的裝置會以配對它的使用者身分運作。",
+      },
     },
   },
 };

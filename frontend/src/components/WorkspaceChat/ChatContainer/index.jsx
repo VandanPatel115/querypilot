@@ -7,6 +7,12 @@ import PromptInput, {
 } from "./PromptInput";
 import Workspace from "@/models/workspace";
 import handleChat, { ABORT_STREAM_EVENT } from "@/utils/chat";
+import handleCompaction, {
+  CHAT_COMPACTION,
+  isCompactCommand,
+  isCompacting,
+  pendingCompaction,
+} from "@/utils/chat/compaction";
 import { isMobile } from "react-device-detect";
 import { SidebarMobileHeader } from "../../Sidebar";
 import { useNavigate } from "react-router-dom";
@@ -15,6 +21,7 @@ import handleSocketResponse, {
   websocketURI,
   AGENT_SESSION_END,
   AGENT_SESSION_START,
+  agentEventLoadingState,
   setAgentSessionActive,
   setAgentSessionSocket,
 } from "@/utils/chat/agent";
@@ -27,8 +34,9 @@ import { MetricsProvider } from "./ChatHistory/HistoricalMessage/Actions/RenderM
 import useChatContainerQuickScroll from "@/hooks/useChatContainerQuickScroll";
 import { PENDING_HOME_MESSAGE } from "@/utils/constants";
 import { clearPromptInputDraft } from "@/hooks/usePromptInputStorage";
+import { getSessionReasoningEffort } from "@/utils/chat/reasoningEffort";
 import { safeJsonParse } from "@/utils/request";
-import { useTranslation } from "react-i18next";
+import useGreeting from "@/hooks/useGreeting";
 import paths from "@/utils/paths";
 import QuickActions from "@/components/lib/QuickActions";
 import SuggestedMessages from "@/components/lib/SuggestedMessages";
@@ -37,6 +45,8 @@ import WorkspaceModelPicker from "./WorkspaceModelPicker";
 import { ChatSidebarProvider } from "./ChatSidebar";
 import SourcesSidebar from "./SourcesSidebar";
 import MemoriesSidebar from "./MemoriesSidebar";
+import CompactionSidebar from "./CompactionSidebar";
+import ActiveGenerationGuard from "./ActiveGenerationGuard";
 
 export default function ChatContainer({
   workspace,
@@ -44,7 +54,7 @@ export default function ChatContainer({
   knownHistory = [],
 }) {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const greeting = useGreeting();
   const [loadingResponse, setLoadingResponse] = useState(false);
   const [chatHistory, setChatHistory] = useState(knownHistory);
   const [socketId, setSocketId] = useState(null);
@@ -52,7 +62,7 @@ export default function ChatContainer({
   const { files, parseAttachments } = useContext(DndUploaderContext);
   const { chatHistoryRef } = useChatContainerQuickScroll();
   const pendingMessageChecked = useRef(false);
-  const pendingResetRef = useRef(false);
+  const compactionInFlight = useRef(false);
   const activeThreadSlug = threadSlug;
 
   const isEmpty =
@@ -100,6 +110,7 @@ export default function ChatContainer({
     const currentMessage =
       document.getElementById(PROMPT_INPUT_ID)?.value || "";
     if (!currentMessage) return false;
+    if (isCompacting(chatHistory)) return false;
 
     // Clear the localStorage draft for this thread/workspace so that if the
     // PromptInput remounts (empty→chat transition), it won't restore stale text
@@ -124,25 +135,37 @@ export default function ChatContainer({
       }
     }
 
-    const prevChatHistory = [
-      ...chatHistory,
-      {
-        content: currentMessage,
-        role: "user",
-        attachments: parseAttachments(),
-        includeDocuments: document.getElementById("doc-filters-include")?.value?.split('|||').filter(Boolean) || [],
-        excludeDocuments: document.getElementById("doc-filters-exclude")?.value?.split('|||').filter(Boolean) || [],
-      },
-      {
-        content: "",
-        role: "assistant",
-        pending: true,
-        userMessage: currentMessage,
-        animate: true,
-        includeDocuments: document.getElementById("doc-filters-include")?.value?.split('|||').filter(Boolean) || [],
-        excludeDocuments: document.getElementById("doc-filters-exclude")?.value?.split('|||').filter(Boolean) || [],
-      },
-    ];
+    const includeFromInput =
+      document
+        .getElementById("doc-filters-include")
+        ?.value?.split("|||")
+        .filter(Boolean) || [];
+    const excludeFromInput =
+      document
+        .getElementById("doc-filters-exclude")
+        ?.value?.split("|||")
+        .filter(Boolean) || [];
+    const prevChatHistory = isCompactCommand(currentMessage)
+      ? [...chatHistory, pendingCompaction(currentMessage)]
+      : [
+          ...chatHistory,
+          {
+            content: currentMessage,
+            role: "user",
+            attachments: parseAttachments(),
+            includeDocuments: includeFromInput,
+            excludeDocuments: excludeFromInput,
+          },
+          {
+            content: "",
+            role: "assistant",
+            pending: true,
+            userMessage: currentMessage,
+            animate: true,
+            includeDocuments: includeFromInput,
+            excludeDocuments: excludeFromInput,
+          },
+        ];
 
     if (listening) {
       endSTTSession();
@@ -200,6 +223,9 @@ export default function ChatContainer({
 
     if (!text || text === "") return false;
 
+    // Nothing can be sent while the chat is being compacted.
+    if (isCompacting(chatHistory)) return false;
+
     // If on a bare workspace route with no thread and no chat yet, create a
     // virtual thread and navigate — same as handleSubmit does.
     if (!activeThreadSlug && chatHistory.length === 0 && history.length === 0) {
@@ -227,10 +253,24 @@ export default function ChatContainer({
     // If we are auto-submitting
     // Then we can replace the current text since this is not accumulating.
     let prevChatHistory;
-    const includeDocuments = pendingInclude || document.getElementById("doc-filters-include")?.value?.split('|||').filter(Boolean) || [];
-    const excludeDocuments = pendingExclude || document.getElementById("doc-filters-exclude")?.value?.split('|||').filter(Boolean) || [];
+    const includeDocuments =
+      pendingInclude ||
+      document
+        .getElementById("doc-filters-include")
+        ?.value?.split("|||")
+        .filter(Boolean) ||
+      [];
+    const excludeDocuments =
+      pendingExclude ||
+      document
+        .getElementById("doc-filters-exclude")
+        ?.value?.split("|||")
+        .filter(Boolean) ||
+      [];
 
-    if (history.length > 0) {
+    if (isCompactCommand(text)) {
+      prevChatHistory = [...chatHistory, pendingCompaction(text)];
+    } else if (history.length > 0) {
       // use pre-determined history chain.
       prevChatHistory = [
         ...history,
@@ -279,10 +319,13 @@ export default function ChatContainer({
 
   const regenerateAssistantMessage = useCallback(
     (chatId) => {
-      const filteredHistory = chatHistoryRef2.current.slice(0, -1);
-      const lastUserMessage = filteredHistory.findLast(
-        (msg) => msg.role === "user"
-      );
+      // Drop the whole previous response, not just the reply - agent status
+      // updates sit between the prompt and the reply, and leaving them would
+      // fold the old run's activity (and its timing) into the new one.
+      const history = chatHistoryRef2.current;
+      const lastUserIdx = history.findLastIndex((msg) => msg.role === "user");
+      const filteredHistory = history.slice(0, lastUserIdx + 1);
+      const lastUserMessage = history[lastUserIdx];
       Workspace.deleteChats(workspace.slug, [chatId])
         .then(() =>
           sendCommandRef.current({
@@ -341,25 +384,47 @@ export default function ChatContainer({
       // Override hook for new messages to now go to agents until the connection closes
       if (!!websocket) {
         if (!promptMessage || !promptMessage?.userMessage) return false;
+
+        // Session start re-triggers this effect (setLoadingResponse(true) in
+        // handleWSS) while the socket is still CONNECTING. The server already
+        // begins working on the invocation prompt itself on connect, so there
+        // is no feedback to relay yet - sending here would both throw
+        // (InvalidStateError) and duplicate the opening prompt.
+        if (websocket.readyState !== WebSocket.OPEN) return;
+
+        // The chat can change while it is being compacted (the agent session
+        // closing sweeps it), which runs this effect again for the same command.
+        const isCompaction = promptMessage.type === CHAT_COMPACTION;
+        if (isCompaction && compactionInFlight.current) return;
+
         const attachments = promptMessage?.attachments ?? parseAttachments();
         window.dispatchEvent(new CustomEvent(CLEAR_ATTACHMENTS_EVENT));
         websocket.send(
           JSON.stringify({
             type: "awaitingFeedback",
-            feedback: promptMessage?.userMessage,
+            // The agent only ends its session on the bare command.
+            feedback: isCompaction ? "/compact" : promptMessage?.userMessage,
             attachments,
+            reasoningEffort: getSessionReasoningEffort(
+              workspace.slug,
+              activeThreadSlug
+            ),
           })
         );
 
-        // /reset during an active agent session should end the session AND
-        // clear the chat in a single action. The send above triggers the
-        // server to abort the agent and close the socket; fall through to the
-        // /reset flow below which resets memory + clears chat history.
-        if (promptMessage.userMessage.trim() !== "/reset") return;
-        pendingResetRef.current = true;
+        // /reset and /compact during an active agent session should end the
+        // session AND run the command in a single action. The send above
+        // triggers the server to abort the agent and close the socket; fall
+        // through to the flow below which runs the command itself.
+        if (!isCompaction && promptMessage.userMessage.trim() !== "/reset")
+          return;
       }
 
       if (!promptMessage || !promptMessage?.userMessage) return false;
+      if (promptMessage.type === CHAT_COMPACTION) {
+        if (compactionInFlight.current) return;
+        compactionInFlight.current = true;
+      }
 
       // If running and edit or regeneration, this history will already have attachments
       // so no need to parse the current state.
@@ -375,17 +440,32 @@ export default function ChatContainer({
         threadSlug: activeThreadSlug,
         prompt: promptMessage.userMessage,
         chatHandler: (chatResult) =>
-          handleChat(
-            chatResult,
-            setLoadingResponse,
-            setChatHistory,
-            remHistory,
-            _chatHistory,
-            setSocketId
-          ),
+          promptMessage.type === CHAT_COMPACTION
+            ? handleCompaction(
+                chatResult,
+                setLoadingResponse,
+                setChatHistory,
+                remHistory,
+                promptMessage
+              )
+            : handleChat(
+                chatResult,
+                setLoadingResponse,
+                setChatHistory,
+                remHistory,
+                _chatHistory,
+                setSocketId
+              ),
         attachments,
         includeDocuments,
         excludeDocuments,
+        reasoningEffort: getSessionReasoningEffort(
+          workspace.slug,
+          activeThreadSlug
+        ),
+      }).finally(() => {
+        if (promptMessage.type === CHAT_COMPACTION)
+          compactionInFlight.current = false;
       });
       return;
     }
@@ -395,6 +475,13 @@ export default function ChatContainer({
   // TODO: Simplify this WSS stuff
   useEffect(() => {
     let socket = null;
+    let onAbortStream = null;
+
+    function removeAbortListener() {
+      if (!onAbortStream) return;
+      window.removeEventListener(ABORT_STREAM_EVENT, onAbortStream);
+      onAbortStream = null;
+    }
 
     function handleWSS() {
       try {
@@ -404,57 +491,58 @@ export default function ChatContainer({
         );
         socket.supportsAgentStreaming = false;
 
-        window.addEventListener(ABORT_STREAM_EVENT, () => {
+        onAbortStream = () => {
           setAgentSessionActive(false);
           setAgentSessionSocket(null);
           window.dispatchEvent(new CustomEvent(AGENT_SESSION_END));
           socket?.close();
-        });
+        };
+        window.addEventListener(ABORT_STREAM_EVENT, onAbortStream);
 
         socket.addEventListener("message", (event) => {
-          setLoadingResponse(true);
           try {
+            // Keep the stop generation button visible for the entire
+            // execution loop - only swap back to the send button when the
+            // agent pauses to wait on the user. Passive bookkeeping events
+            // (null) leave the loading state as-is.
+            // A compaction that ended this session owns the loading state
+            // until it is done.
+            const data = safeJsonParse(event.data, null);
+            const loadingState = agentEventLoadingState(data);
+            if (loadingState !== null && !isCompacting(chatHistoryRef2.current))
+              setLoadingResponse(loadingState);
             handleSocketResponse(socket, event, setChatHistory);
           } catch {
             console.error("Failed to parse data");
             setAgentSessionActive(false);
             window.dispatchEvent(new CustomEvent(AGENT_SESSION_END));
+            setLoadingResponse(false);
             socket.close();
           }
-          setLoadingResponse(false);
         });
 
         socket.addEventListener("close", (_event) => {
+          removeAbortListener();
           setAgentSessionActive(false);
           setAgentSessionSocket(null);
           window.dispatchEvent(new CustomEvent(AGENT_SESSION_END));
-          // When the close was triggered by /reset, skip the "Agent session
-          // complete." status - the pending /reset flow will clear history.
-          if (pendingResetRef.current) {
-            pendingResetRef.current = false;
-          } else {
-            setChatHistory((prev) => [
-              ...prev.filter((msg) => !!msg.content),
-              {
-                uuid: v4(),
-                type: "statusResponse",
-                content: "Agent session complete.",
-                role: "assistant",
-                sources: [],
-                closed: true,
-                error: null,
-                animate: false,
-                pending: false,
-              },
-            ]);
-          }
-          setLoadingResponse(false);
+          // Session end is stream plumbing, not conversation, so nothing is
+          // appended. Still sweep content-less placeholders (e.g. the pending
+          // dots from the @agent handoff) in case no agent event replaced them.
+          setChatHistory((prev) => prev.filter((msg) => !!msg.content));
+          // /compact ends the session and then runs: the stop button stays
+          // up for it.
+          if (!isCompacting(chatHistoryRef2.current)) setLoadingResponse(false);
           setWebsocket(null);
           setSocketId(null);
         });
         setWebsocket(socket);
         setAgentSessionActive(true);
         setAgentSessionSocket(socket);
+        // The agent immediately begins working on the prompt that opened
+        // this session, so restore the loading state that the closing
+        // "Swapping over to agent chat" statusResponse cleared.
+        setLoadingResponse(true);
         window.dispatchEvent(new CustomEvent(AGENT_SESSION_START));
         window.dispatchEvent(new CustomEvent(CLEAR_ATTACHMENTS_EVENT));
       } catch (e) {
@@ -480,6 +568,7 @@ export default function ChatContainer({
     handleWSS();
 
     return () => {
+      removeAbortListener();
       if (socket) {
         setAgentSessionActive(false);
         window.dispatchEvent(new CustomEvent(AGENT_SESSION_END));
@@ -506,8 +595,8 @@ export default function ChatContainer({
             <DnDFileUploaderWrapper>
               <div className="flex flex-col h-full w-full items-center justify-center">
                 <div className="flex flex-col items-center w-full max-w-[750px]">
-                  <h1 className="text-white text-xl md:text-2xl mb-11 text-center">
-                    {t("main-page.greeting")}
+                  <h1 className="text-white text-2xl md:text-[32px] md:leading-10 mb-11 text-center">
+                    {greeting}
                   </h1>
                   <PromptInput
                     workspace={workspace}
@@ -548,6 +637,7 @@ export default function ChatContainer({
 
   return (
     <ChatSidebarProvider>
+      <ActiveGenerationGuard isGenerating={loadingResponse} />
       <div
         style={{ height: isMobile ? "100%" : "calc(100% - 32px)" }}
         className="relative flex md:ml-[2px] md:mr-[16px] md:my-[16px] w-full h-full z-[2]"
@@ -588,6 +678,7 @@ export default function ChatContainer({
           <ChatTooltips />
         </div>
         <SourcesSidebar />
+        <CompactionSidebar />
         <MemoriesSidebar workspace={workspace} />
       </div>
     </ChatSidebarProvider>

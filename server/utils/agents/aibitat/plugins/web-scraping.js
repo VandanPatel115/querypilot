@@ -1,6 +1,7 @@
 const { CollectorApi } = require("../../../collectorApi");
 const Provider = require("../providers/ai-provider");
 const { summarizeContent } = require("../utils/summarize");
+const { webCache } = require("../utils/webCache");
 
 const webScraping = {
   name: "web-scraping",
@@ -14,7 +15,6 @@ const webScraping = {
         aibitat.function({
           super: aibitat,
           name: this.name,
-          controller: new AbortController(),
           description:
             "Read and extract content from a specific webpage URL. Fetch the text from a website, get the contents of a link, or visit a URL to see what it says. Use when you have a specific web address to read.",
           examples: [
@@ -99,8 +99,10 @@ const webScraping = {
             this.super.introspect(
               `${this.caller}: Scraping the content of ${url}`
             );
+            const cacheKey = `scrape:${url}`;
+            const cached = webCache.get(cacheKey);
             const { success, content } =
-              await new CollectorApi().getLinkContent(url);
+              cached ?? (await new CollectorApi().getLinkContent(url));
 
             if (!success) {
               this.super.introspect(
@@ -115,6 +117,7 @@ const webScraping = {
               throw new Error("There was no content to be collected or read.");
             }
 
+            if (!cached) webCache.set(cacheKey, { success, content });
             this.reportUrlCitation(url, content);
             const { TokenManager } = require("../../../helpers/tiktoken");
             const tokenEstimate = new TokenManager(
@@ -133,26 +136,14 @@ const webScraping = {
             this.super.introspect(
               `${this.caller}: This page's content exceeds the model's context limit. Summarizing it right now.`
             );
-            // Use a named listener so we can remove it after summarization completes,
-            // preventing listener accumulation when scraping many URLs in sequence.
-            const abortListener = () => {
-              this.super.handlerProps.log(
-                "Abort was triggered, exiting summarization early."
-              );
-              this.controller.abort();
-            };
-            this.super.emitter.on("abort", abortListener);
-            const cleanup = () => {
-              this.super.emitter.removeListener("abort", abortListener);
-            };
-
+            // Aborting is handled by the session abort signal that
+            // `summarizeContent` reads off the aibitat instance.
             return summarizeContent({
               provider: this.super.provider,
               model: this.super.model,
-              controllerSignal: this.controller.signal,
               content,
               aibitat: this.super,
-            }).finally(cleanup);
+            });
           },
         });
       },

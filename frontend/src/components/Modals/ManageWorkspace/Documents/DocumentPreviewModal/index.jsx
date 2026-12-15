@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { X } from "@phosphor-icons/react";
-import ModalWrapper from "@/components/ModalWrapper";
+import Modal from "@/components/lib/Modal";
 import Document from "@/models/document";
 import showToast from "@/utils/toast";
 
@@ -38,7 +38,7 @@ export default function DocumentPreviewModal({ isOpen, closeModal, item, folderN
   if (!isOpen) return null;
 
   return (
-    <ModalWrapper isOpen={isOpen}>
+    <Modal isOpen={isOpen} onClose={closeModal} variant="bare">
       <div className="w-full max-w-4xl bg-theme-bg-secondary rounded-lg shadow-xl flex flex-col h-[80vh]">
         <div className="flex items-center justify-between p-4 border-b border-theme-border">
           <div className="flex flex-col">
@@ -107,6 +107,6 @@ export default function DocumentPreviewModal({ isOpen, closeModal, item, folderN
           )}
         </div>
       </div>
-    </ModalWrapper>
+    </Modal>
   );
 }

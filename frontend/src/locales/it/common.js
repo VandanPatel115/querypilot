@@ -54,6 +54,7 @@ const TRANSLATIONS = {
     "workspaces-name": "Nome delle aree di lavoro",
     selection: "Selezione del modello",
     saving: "Salvo...",
+    saved: "Salvato",
     save: "Salva modifiche",
     previous: "Pagina precedente",
     next: "Pagina successiva",
@@ -65,9 +66,10 @@ const TRANSLATIONS = {
       "Il nome utente deve essere compreso tra 2 e 64 caratteri, iniziare con una lettera minuscola e contenere solo lettere minuscole, numeri, trattini bassi, trattini e punti.",
     on: "Su",
     none: "Nessuno",
-    stopped: "Arrestato",
+    stopped: "Fermato",
     loading: "Caricamento",
-    refresh: "Rinfresca",
+    refresh: "Aggiorna",
+    noResults: "Nessun risultato trovato",
   },
   settings: {
     title: "Impostazioni istanza",
@@ -80,22 +82,21 @@ const TRANSLATIONS = {
     llm: "LLM",
     transcription: "Trascrizione",
     embedder: "Embedder",
-    "text-splitting": "Suddivisione di testo & Chunking",
+    "text-splitting": "Suddivisione di testo & Divisione in blocchi",
     "voice-speech": "Voce & discorso",
     "vector-database": "Database Vettoriale",
     embeds: "Chat incorporata",
     security: "Sicurezza",
     "event-logs": "Log degli eventi",
     privacy: "Privacy & Dati",
-    "ai-providers": "AI Providers",
+    "ai-providers": "Provider IA",
     "agent-skills": "Abilità dell'agente",
     admin: "Admin",
     tools: "Strumenti",
     "experimental-features": "Caratteristiche sperimentali",
     contact: "Contatta il Supporto",
     "browser-extension": "Estensione del browser",
-    "system-prompt-variables":
-      "Variabili delle variabili del sistema\n\nVariabili delle variabili del sistema",
+    "system-prompt-variables": "Variabili del prompt di sistema",
     interface: "Preferenze dell'interfaccia utente",
     branding: "Branding e personalizzazione",
     chat: "Chat",
@@ -111,7 +112,9 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     "scheduled-jobs": "Lavori pianificati",
-    "model-router": "Router di esempio",
+    "model-router": "Router dei modelli",
+    "image-generation": "Generazione di immagini",
+    roles: "Ruoli",
   },
   login: {
     "multi-user": {
@@ -125,7 +128,7 @@ const TRANSLATIONS = {
     },
     "sign-in": "Accedi al tuo {{appName}} account.",
     "password-reset": {
-      title: "Password Reset",
+      title: "Reset Password",
       description:
         "Fornisci le informazioni necessarie qui sotto per reimpostare la tua password.",
       "recovery-codes": "Codici di recupero",
@@ -203,7 +206,7 @@ const TRANSLATIONS = {
       },
     },
     history: {
-      title: "Chat History",
+      title: "Cronologia della chat",
       "desc-start":
         "Numero di chat precedenti che verranno incluse nella memoria a breve termine della risposta.",
       recommend: "Recommend 20. ",
@@ -211,7 +214,7 @@ const TRANSLATIONS = {
     prompt: {
       title: "Prompt",
       description:
-        "Il prompt che verrà utilizzato in quest'area di lavoro. Definisci il contesto e le istruzioni affinché l'IA generi una risposta. Dovresti fornire un prompt elaborato con cura in modo che l'IA possa generare una risposta pertinente e accurata.",
+        "Il prompt che verrà utilizzato in quest'area di lavoro. Definisci il contesto e le istruzioni affinché l'AI generi una risposta. Dovresti fornire un prompt elaborato con cura in modo che l'IA possa generare una risposta pertinente e accurata.",
       history: {
         title: "Cronologia delle istruzioni del sistema",
         clearAll: "Cancella tutto",
@@ -240,7 +243,27 @@ const TRANSLATIONS = {
       title: "Temperatura LLM",
       "desc-end":
         "Più alto è il numero, più è creativo. Per alcuni modelli questo può portare a risposte incoerenti se troppo elevato.",
+      placeholder: "Predefinito del provider",
     },
+    reasoning_effort: {
+      title: "Sforzo di ragionamento",
+      default: "Predefinito del provider",
+      cannot_disable: "Questo modello non può disattivare il ragionamento.",
+      levels: {
+        off: "Disattivato",
+        on: "Attivato",
+        minimal: "Minimo",
+        low: "Basso",
+        medium: "Medio",
+        high: "Alto",
+        xhigh: "Molto alto",
+        max: "Massimo",
+      },
+    },
+    token_limit_reached:
+      "La risposta ha raggiunto il limite massimo di token di output consentito. Aumentare il limite massimo di token di output del modello per consentire risposte più lunghe.",
+    no_response: "Il modello non è riuscito a rispondere.",
+    agent_session_exited: "Hai terminato la sessione dell'agente.",
   },
   "vector-workspace": {
     identifier: "Identificatore del database vettoriale",
@@ -320,8 +343,6 @@ const TRANSLATIONS = {
         description:
           "Permetti al tuo agente di utilizzare SQL per rispondere alle tue domande, collegandosi a diversi fornitori di database SQL.",
       },
-      default_skill:
-        "Per impostazione predefinita, questa funzionalità è attiva, ma è possibile disabilitarla se non si desidera che sia disponibile per l'agente.",
       filesystem: {
         title: "Accesso al file system",
         description:
@@ -343,7 +364,7 @@ const TRANSLATIONS = {
             description: "Apri e leggi più file contemporaneamente.",
           },
           "list-directory": {
-            title: "Elenco di contatti",
+            title: "Elenca contenuto della cartella",
             description:
               "Elenca i file e le directory all'interno di una cartella.",
           },
@@ -505,7 +526,7 @@ const TRANSLATIONS = {
               "Rispondere immediatamente a una conversazione via email.",
           },
           markRead: {
-            title: "Mark Read",
+            title: "Segna come letto",
             description: "Segna un thread come letto",
           },
           markUnread: {
@@ -554,7 +575,7 @@ const TRANSLATIONS = {
         clientId: "ID del cliente (richiesta)",
         clientIdHelp:
           "L'ID dell'applicazione (Client ID) dal registro della tua app in Azure AD.",
-        tenantId: "ID del locatore",
+        tenantId: "ID directory (tenant)",
         tenantIdHelp:
           "L'ID del \"Tenant\" (inquilino) dal registro della tua applicazione Azure AD. È necessario solo per l'autenticazione all'interno di un'organizzazione.",
         clientSecret: "Chiave segreta del cliente",
@@ -734,6 +755,13 @@ const TRANSLATIONS = {
         description:
           'Permetti all\'agente di creare attività ricorrenti programmate direttamente dalla chat (ad esempio, "ogni giorno feriale alle 9 del mattino, riassumi la mia casella di posta elettronica e inviami una copia"). Disponibile solo in modalità per singolo utente.',
       },
+      generateImage: {
+        title: "Generare immagini",
+        description:
+          "Permetti all'agente di generare immagini a partire dalla conversazione, oppure di modificare le immagini allegate alla conversazione, utilizzando il fornitore di generazione di immagini configurato.",
+        noProvider:
+          "Nessun provider di generazione immagini è configurato, quindi questa abilità fallirà quando l'agente la utilizza. <a>Configura prima un provider</a>.",
+      },
     },
     mcp: {
       title: "Server MCP",
@@ -747,7 +775,7 @@ const TRANSLATIONS = {
       "start-server": "Avvia il server MCP",
       "delete-server": "Elimina il server MCP",
       "tool-count-warning":
-        "Questo server MCP ha <b> alcune funzionalità abilitate</b> che consumano contesto in ogni chat.<br /> Considera di disabilitare le funzionalità indesiderate per preservare il contesto.",
+        "Questo server MCP ha <b>{{count}} strumenti abilitati</b> che consumano contesto in ogni chat.<br />Considera di disabilitare gli strumenti indesiderati per preservare il contesto.",
       "startup-command": "Comando di avvio",
       command: "Ordine",
       arguments: "Argomentazioni",
@@ -825,6 +853,35 @@ const TRANSLATIONS = {
         helper:
           "Facoltativo. Usa un nome descrittivo così potrai riconoscere questa chiave in seguito.",
       },
+      editTitle: "Modifica gli ambiti della chiave API",
+      save: "Salva",
+      scope: {
+        label: "Ambiti",
+        helper: {
+          full: "Può accedere a tutto e gestire tutto in questa istanza.",
+          chat: "Chattare con le aree di lavoro e nei thread, avviare nuovi thread e leggere la cronologia della chat.",
+          workspace:
+            'Aggiornare o eliminare le aree di lavoro, i relativi documenti incorporati e i thread. Per chattare serve "Chat".',
+          documents:
+            "Caricare, leggere e organizzare i documenti nell'archivio condiviso. Una chiave limitata a determinate aree di lavoro può caricare solo in quelle aree di lavoro.",
+          openai:
+            "Usare gli endpoint compatibili con OpenAI, incluso Chat completions con le aree di lavoro della chiave.",
+          embeds: "Gestire le chat incorporate e leggerne le conversazioni.",
+          mcp: 'Elencare, avviare, arrestare e rimuovere server MCP e attivare o disattivare i loro strumenti. Aggiungere o modificare un server richiede "Accesso completo".',
+          users:
+            "Gestire utenti, inviti e appartenenza alle aree di lavoro. Non può creare né modificare amministratori.",
+          sso: "Emettere token di accesso che consentono di entrare come qualsiasi utente, amministratori compresi. Tratta questa chiave come una chiave ad accesso completo.",
+        },
+      },
+      workspaces: {
+        label: "Limita a specifiche aree di lavoro",
+        placeholder: "Seleziona aree di lavoro",
+        empty: "Nessuna area di lavoro trovata",
+        helper:
+          "Se non è limitata, gli ambiti della chiave valgono per tutte le aree di lavoro.",
+        instanceWide:
+          "Questi ambiti agiscono sull'intera istanza e non sono limitati alle aree di lavoro selezionate: {{scopes}}",
+      },
     },
     row: {
       copy: "Copia chiave API",
@@ -832,12 +889,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Sei sicuro di voler disattivare questa chiave API?\nDopo questa azione non potrà più essere utilizzata.\n\nQuesta azione è irreversibile.",
+      edit: "Modifica ambiti",
+      noScopes: "Nessun ambito",
+      noWorkspaces: "Nessuna area di lavoro",
     },
     table: {
       name: "Nome",
       key: "Chiave API",
       by: "Creato da",
       created: "Creato",
+      scope: "Ambito",
+    },
+    scopes: {
+      full: "Accesso completo",
+      chat: "Chat",
+      workspace: "Aree di lavoro",
+      documents: "Documenti",
+      openai: "Compatibile con OpenAI",
+      embeds: "Chat incorporate",
+      mcp: "Server MCP",
+      users: "Utenti",
+      sso: "SSO",
     },
   },
   llm: {
@@ -854,6 +926,11 @@ const TRANSLATIONS = {
         model_type: "Tipo di modello",
         default: "Predefinito",
         reasoning: "Ragionamento",
+        agent_api: "API dell'agente",
+        agent_api_tooltip:
+          "L'API usata per le chiamate dell'agente. Mantieni Chat Completions a meno che il tuo deployment non richieda la Responses API (es. GPT-6 con strumenti). Non tutti i modelli o le regioni supportano la Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           'Se il vostro sistema utilizza un modello di ragionamento (o1, o1-mini, o3-mini, ecc.), impostate questa opzione su "Ragionamento". In caso contrario, le vostre richieste potrebbero non essere elaborate correttamente.',
       },
@@ -931,6 +1008,7 @@ const TRANSLATIONS = {
       message: "Messaggio",
       response: "Risposta",
       at: "Inviato a",
+      feedback: "Feedback",
     },
   },
   event: {
@@ -1071,10 +1149,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Documenti",
       "data-connectors": "Connettori dati",
-      "desktop-only":
-        "La modifica di queste impostazioni è possibile solo su un dispositivo desktop. Per continuare, si prega di accedere a questa pagina dal proprio computer.",
-      dismiss: "Ignora",
-      editing: "Editing",
     },
     directory: {
       "my-documents": "I miei documenti",
@@ -1089,11 +1163,30 @@ const TRANSLATIONS = {
       "move-success": "Trasferiti con successo {{count}} documenti.",
       no_docs: "Nessun documento.",
       select_all: "Seleziona tutto",
-      deselect_all: "Deselect All",
+      deselect_all: "Deseleziona tutto",
       remove_selected: "Elimina gli elementi selezionati",
       save_embed: "Salva e incorpora",
       "total-documents_one": "{{count}} documento",
       "total-documents_other": "{{count}} documenti",
+      "search-results_one": "{{count}} risultato",
+      "search-results_other": "{{count}} risultati",
+      "in-workspace": "Nell'ambiente di lavoro",
+      "upload-files": "Caricare file",
+      "add-link": "Aggiungi link",
+      "selected-count_one": "{{count}} selezionato",
+      "selected-count_other": "{{count}} selezionato",
+      "move-to-folder": "Sposta nella cartella",
+      "ready-to-embed_one": "File {{count}} pronto per l'incorporazione.",
+      "ready-to-embed_other": "File {{count}} pronti per essere incorporati",
+      "add-to-queue": "Aggiungi alla coda",
+      staged: "Pronti per l'implementazione",
+      pinned: "Segnato",
+      watching: "Guardare",
+      pin: "Salva nel workspace",
+      unpin: "Rimuovi dall'area di lavoro",
+      watch: "Tenete d'occhio eventuali cambiamenti.",
+      unwatch: "Smetta di aspettare cambiamenti",
+      "remove-from-workspace": "Rimuovere dall'area di lavoro",
     },
     upload: {
       "processor-offline": "Il processore di documenti non è disponibile.",
@@ -1128,7 +1221,7 @@ const TRANSLATIONS = {
       watch_explained_block3_start:
         "È possibile gestire quali documenti vengono visualizzati dall'applicazione.",
       watch_explained_block3_link: "Gestore di file",
-      watch_explained_block3_end: "admin view.",
+      watch_explained_block3_end: "vista admin.",
       accept: "Ok, ho capito.",
     },
     obsidian: {
@@ -1137,20 +1230,69 @@ const TRANSLATIONS = {
         "Seleziona la cartella del tuo archivio Obsidian per importare tutte le note e le loro relazioni.",
       selected_files: "Trovati {{count}} file Markdown",
       importing: "Importazione del vault...",
-      import_vault: "Import Vault",
+      import_vault: "Importa Vault",
       processing_time:
         "Questo potrebbe richiedere del tempo, a seconda delle dimensioni del vostro deposito.",
       vault_warning:
         "Per evitare qualsiasi conflitto, assicurarsi che la cartella Obsidian non sia attualmente aperta.",
     },
+    gitea: {
+      name: "Repository di Gitea",
+      description:
+        "Importare un intero repository pubblico o privato da qualsiasi istanza di Gitea con un singolo clic.",
+      URL: "URL del repository di Gitea",
+      URL_explained:
+        "URL del repository che desideri raccogliere sulla tua istanza di Gitea – sono supportate anche le istanze ospitate da te.",
+      token: "Token di accesso a Gitea",
+      optional: "facoltativo",
+      token_explained:
+        "È necessario un token di accesso per accedere a repository privati o a repository presenti su istanze che richiedono l'autenticazione.",
+      token_explained_start: "Senza",
+      token_explained_link1: "Token di accesso",
+      token_explained_end:
+        "Solo i repository che la tua istanza di Gitea rende accessibili pubblicamente possono essere raccolti.",
+      ignores: "Il file viene ignorato",
+      git_ignore:
+        'Crea un file nel formato ".gitignore" per escludere file specifici durante la raccolta. Premi Invio dopo ogni voce che desideri salvare.',
+      task_explained:
+        "Una volta completata la procedura, tutti i file saranno disponibili per essere incorporati negli spazi di lavoro tramite l'utilità di selezione documenti.",
+      branch: "Ramo da cui desideri recuperare i file.",
+      branch_loading: "– Caricamento dei rami disponibili –",
+      branch_explained: "Ramo da cui desideri recuperare i file.",
+      token_information:
+        "Senza inserire il token di accesso <b>Gitea</b>, questo connettore dati sarà in grado di raccogliere file solo da repository che sono <b>accessibili pubblicamente</b> nella tua istanza di Gitea.",
+    },
   },
   chat_window: {
+    preset_compact_description:
+      "Riassumi questa chat per liberare la finestra di contesto",
+    compaction: {
+      compact_chat: "Riassumi la chat per liberare spazio",
+      summarized: "Chat riassunta",
+      tokens: "~{{tokens}} token",
+      summarizing: "Riassunto della chat in corso...",
+      summarizing_step:
+        "Riassunto della chat in corso ({{step}} di {{steps}})...",
+      title: "Riepilogo della chat",
+      description:
+        "I messaggi precedenti a questo punto restano visibili, ma al loro posto il modello riceve questo riepilogo.",
+      chats_summarized: "Messaggi riassunti",
+      tokens_saved: "Token risparmiati",
+      before: "Prima",
+      after: "Dopo",
+      stopped:
+        "Il riepilogo è stato interrotto. La chat non è stata modificata.",
+      failed: "Non è stato possibile riassumere la chat.",
+    },
+    loading_chat_history: "Caricamento della cronologia chat...",
+    loading_chat_recalling: "Recupero la nostra conversazione...",
+    loading_chat_remembering: "Ricordo di cosa abbiamo parlato...",
     send_message: "Invia un messaggio",
     attach_file: "Allega un file a questa chat.",
     text_size: "Modifica la dimensione del testo.",
     microphone: "Formula la tua richiesta.",
     send: "Invia un messaggio immediato allo spazio di lavoro",
-    attachments_processing: "In attesa... I allegati sono in elaborazione.",
+    attachments_processing: "In attesa... Gli allegati sono in elaborazione.",
     tts_speak_message: "Messaggio TTS Speak",
     copy: "Copia",
     regenerate: "Rigenerare",
@@ -1158,7 +1300,7 @@ const TRANSLATIONS = {
       "Per favore, fornisci il testo originale che desideri che venga riformulato.\nuser\nThe company is looking for a new employee to fill the position of a sales representative.\nassistant\nL'azienda è alla ricerca di un nuovo dipendente per ricoprire la posizione di rappresentante commerciale.\nuser\nThe company is looking for a new employee to fill the position of a sales representative.\nassistant\nL'azienda sta cercando un nuovo dipendente per la posizione di rappresentante commerciale.\nuser\nThe company is looking for a new employee to fill the position of a sales representative.\nassistant\nL'azienda è alla ricerca di un nuovo dipendente per la posizione di rappresentante commerciale.\nuser\nThe company is looking for a new employee to fill the position of a sales representative.\nassistant\nL'azienda sta cercando un nuovo dipendente per la posizione di rappresentante commerciale.\nuser>Regenerate response\nassistant\nL'azienda sta cercando un nuovo dipendente per la posizione di rappresentante commerciale.",
     good_response: "Ottima risposta.",
     more_actions: "Ulteriori azioni",
-    fork: "Forchetta",
+    fork: "Fork",
     delete: "Elimina",
     cancel: "Annulla",
     edit_prompt: "Suggerimento di modifica:",
@@ -1194,7 +1336,7 @@ const TRANSLATIONS = {
     },
     submit: "Invia",
     edit_info_user:
-      '"Invia" rigenera la risposta dell\'IA. "Salva" aggiorna solo il tuo messaggio.',
+      '"Invia" rigenera la risposta dell AI. "Salva" aggiorna solo il tuo messaggio.',
     edit_info_assistant:
       "Le modifiche verranno salvate direttamente in questa risposta.",
     see_less: "Visualizza meno",
@@ -1202,7 +1344,7 @@ const TRANSLATIONS = {
     tools: "Strumenti",
     text_size_label: "Dimensione del testo",
     select_model: "Seleziona il modello",
-    sources: "Fonti",
+    sources: "Sorgente",
     document: "Documento",
     similarity_match: "partita",
     source_count_one: "Riferimento {{count}}",
@@ -1243,6 +1385,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Inviare tutto",
       batch_next: "Prossimo",
       answer_skipped: "[utente ha saltato]",
+      email: {
+        send_title: "Invia email",
+        reply_title: "Invia risposta",
+        draft_title: "Crea bozza",
+        draft_reply_title: "Crea bozza di risposta",
+        update_draft_title: "Aggiorna bozza",
+        send_draft_title: "Invia bozza",
+        via_provider: "tramite {{provider}}",
+        to: "A:",
+        subject: "Oggetto:",
+        add_recipient: "Aggiungi destinatario",
+        remove_recipient: "Rimuovi {{email}}",
+        edit: "Modifica",
+        done: "Fatto",
+        deny: "Rifiuta",
+        sent_to: "A {{recipients}}",
+        sent: "Inviata",
+        saved_to: "Bozza salvata · A {{recipients}}",
+        saved: "Bozza salvata",
+        attachment_one: "{{count}} allegato",
+        attachment_other: "{{count}} allegati",
+        not_sent_denied: "Non inviata · all'agente è stato detto di fermarsi",
+        not_sent_timeout: "Non inviata · nessuna risposta in tempo",
+        not_saved_denied: "Non salvata · all'agente è stato detto di fermarsi",
+        not_saved_timeout: "Non salvata · nessuna risposta in tempo",
+        show_preview: "Mostra email",
+        hide_preview: "Nascondi email",
+      },
     },
     custom_skills: "Competenze personalizzate",
     agent_flows: "Flussi di agenti",
@@ -1294,6 +1464,34 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Errore di trascrizione: {{error}}",
     export: "Esporta la conversazione come...",
     exporting: "Esportazione...",
+    preset_img_description: "Genera un'immagine a partire da un testo",
+    generating_response: "Generare una risposta",
+    response_failed: "Non è stato possibile rispondere al messaggio.",
+    response_failed_reason: "Motivo: {{reason}}",
+    thought_in_progress: "Il modello sta riflettendo…",
+    thoughts: "Pensieri",
+    leave_generating: {
+      title: "Arresto della generazione di risposte?",
+      description:
+        "State per uscire da questa conversazione; questo impedirà al modello di generare una risposta e non sarà più possibile recuperarla.",
+      cancel: "Annulla",
+      confirm: "Continua",
+    },
+    context_window: {
+      title: "Finestra di contesto",
+      usage: "{{used}} / {{window}} token",
+      estimates: "Il conteggio dei token è una stima.",
+      parts: {
+        system: "Prompt di sistema",
+        tools: "Definizioni degli strumenti",
+        chat: "Messaggi della chat",
+        files: "File e documenti",
+        other: "Altro (risultati di strumenti e ricerca, ricordi)",
+      },
+      attached_files: "File allegati ({{count}})",
+      tokens: "{{tokens}} token",
+      no_files: "Nessun file allegato",
+    },
   },
   profile_settings: {
     edit_account: "Modifica account",
@@ -1325,6 +1523,12 @@ const TRANSLATIONS = {
       title: "Branding e personalizzazione",
       description:
         "Personalizza la tua istanza di AnythingLLM con il tuo marchio.",
+      tabs: {
+        identity: "Identità",
+        colors: "Colori",
+        sidebar: "Barra laterale",
+        browser: "Browser",
+      },
     },
     chat: {
       title: "Chat",
@@ -1407,6 +1611,41 @@ const TRANSLATIONS = {
         description:
           "Generare risposte HTML nelle risposte dell'assistente.\nQuesto può portare a una qualità di risposta molto più accurata, ma può anche comportare potenziali rischi per la sicurezza.",
       },
+      "disable-auto-scroll": {
+        title: "Disattivare lo scorrimento automatico",
+        description:
+          "Disabilita lo scorrimento automatico fino alla fine della finestra di chat quando vengono ricevute nuove messaggi.",
+      },
+      palette: {
+        title: "Tavolozza di colori",
+        description:
+          "Scegli una tavolozza di colori. Si applica sia alla modalità chiara sia a quella scura.",
+        enforced:
+          "L'amministratore ha impostato la tavolozza di colori per questa istanza.",
+        "default-badge": "Predefinita",
+      },
+      "instance-palettes": {
+        title: "Tavolozze di colori",
+        description:
+          "Fai clic su una tavolozza per renderla predefinita per tutti gli utenti di questa istanza. Le tavolozze personalizzate sono composte da un colore principale, che tinge sfondo, barra laterale e contenuto, e da un colore di accento per pulsanti e link.",
+        new: "Nuova tavolozza",
+        edit: "Modifica tavolozza",
+        delete: "Elimina la tavolozza",
+        name: "Nome della tavolozza",
+        "name-required": "Assegna un nome alla tavolozza.",
+        colors: {
+          main: "Colore principale",
+          accent: "Colore di accento",
+        },
+        "preview-note":
+          'Le modifiche vengono mostrate in anteprima in tutta l\'applicazione e salvate quando fai clic su "Fatto".',
+        done: "Fatto",
+        cancel: "Annulla",
+        enforce: "Applica la tavolozza predefinita.",
+        "enforce-description":
+          "Tutti gli utenti di questa istanza usano la tavolozza predefinita e non possono modificarla.",
+        "save-failed": "Impossibile salvare le tavolozze di colori: {{error}}",
+      },
     },
   },
   "main-page": {
@@ -1416,6 +1655,35 @@ const TRANSLATIONS = {
       uploadDocument: "Caricare un documento",
     },
     greeting: "Come posso aiutarti oggi?",
+    greetings: {
+      anytime: {
+        working_on: "Su cosa stiamo lavorando?",
+        on_your_mind: "A cosa stai pensando?",
+        where_to_start: "Da dove iniziamo?",
+        ready: "Pronto quando lo sei tu.",
+        think_it_through: "Ragioniamoci su.",
+      },
+      morning: {
+        good_morning: "Buongiorno",
+        first_today: "Buongiorno. Da cosa iniziamo oggi?",
+        fresh_start: "Un nuovo inizio. Da dove partiamo?",
+      },
+      afternoon: {
+        good_afternoon: "Buon pomeriggio",
+        tackling: "Buon pomeriggio. Di cosa ci occupiamo?",
+        next_on_list: "Qual è il prossimo punto della lista?",
+        keep_moving: "Andiamo avanti.",
+      },
+      evening: {
+        good_evening: "Buonasera",
+        finish_strong: "Buonasera. Chiudiamo in bellezza.",
+      },
+      night: {
+        midnight_oil: "Lavori fino a tardi?",
+        late_one: "Serata lunga? Ragioniamoci su.",
+        still_up: "Ancora al lavoro? Pronto quando lo sei tu.",
+      },
+    },
   },
   "keyboard-shortcuts": {
     title: "Combinazioni di tasti",
@@ -1604,7 +1872,7 @@ const TRANSLATIONS = {
       "voice-response": "Risposta vocale",
       disconnecting: "Disconnessione...",
       disconnect: "Disconnetti",
-      "voice-text-only": "Testo solo",
+      "voice-text-only": "Solo testo",
       "voice-mirror":
         "Specchio (risposta vocale quando l'utente invia un messaggio vocale)",
       "voice-always":
@@ -1960,9 +2228,202 @@ const TRANSLATIONS = {
     chat: {
       "select-router-error": "Seleziona un router",
       "invalid-model": "Selezione del modello non valida",
-      "routed-to": "Inviato a {{model}}<route>__PLACEHOLDER_1__",
+      "routed-to": "Inviato a <route>{{model}}</route>",
       "routed-to-rule":
         "Instradato tramite <route>{{model}}</route> seguendo il percorso <rule>{{ruleTitle}}</rule>",
+    },
+  },
+  imageGeneration: {
+    title: "Preferenze per la generazione di immagini",
+    description:
+      "Configura il fornitore utilizzato per generare le immagini tramite il comando `/img`.",
+    provider: "Fornitore di servizi di generazione di immagini",
+    card: {
+      "failed-to-load": "Immagine non caricata",
+      "alt-text": "Immagine generata",
+      edit: "Modifica",
+      download: "Scarica",
+    },
+    pending: {
+      heading: "Creazione dell'immagine...",
+      description:
+        "Questo potrebbe richiedere un po' di tempo. Apparirà qui non appena sarà disponibile.",
+      aborted: "La generazione dell'immagine è stata interrotta.",
+    },
+  },
+  roles: {
+    title: "Ruoli",
+    description:
+      "Ogni utente ha un ruolo. I ruoli integrati non possono essere modificati. Un ruolo personalizzato può chattare nelle aree di lavoro a cui vengono aggiunti i suoi utenti, oltre ai permessi che scegli. Solo gli amministratori possono gestire i ruoli. Eliminando un ruolo personalizzato, i suoi utenti tornano al ruolo Standard.",
+    "new-role": "Nuovo ruolo",
+    table: {
+      role: "Ruolo",
+      permissions: "Permessi",
+      users: "Utenti",
+    },
+    "built-in": "Integrato",
+    "chat-only": "Solo chat.",
+    edit: "Modifica",
+    delete: "Elimina",
+    "delete-confirm": "Sei sicuro di voler eliminare il ruolo {{role}}?",
+    "delete-users-note":
+      "Utenti con questo ruolo: {{count}}. Diventeranno utenti Standard.",
+    "delete-irreversible": "Questa azione è irreversibile.",
+    deleted: "Ruolo eliminato.",
+    builtin: {
+      admin: {
+        label: "Amministratore",
+        summary: "Può vedere e fare tutto nel sistema.",
+      },
+      manager: {
+        label: "Gestore",
+        summary:
+          "Ha tutti i permessi su aree di lavoro e utenti. Non può modificare le connessioni LLM, vectorDB, embedding o altre connessioni.",
+      },
+      default: {
+        label: "Standard",
+        summary:
+          "Può solo inviare chat, con allegati, nelle aree di lavoro a cui viene aggiunto.",
+      },
+    },
+    modal: {
+      "create-title": "Crea un ruolo",
+      "edit-title": "Modifica il ruolo {{role}}",
+      name: "Nome del ruolo",
+      "name-placeholder": "Caricatore di documenti",
+      permissions: "Permessi",
+      "permissions-hint":
+        "Gli utenti con questo ruolo possono sempre chattare nelle aree di lavoro a cui vengono aggiunti. Scegli cos'altro possono fare.",
+      error: "Errore: {{error}}",
+      cancel: "Annulla",
+      save: "Salva ruolo",
+      create: "Crea ruolo",
+    },
+    hint: {
+      title: "Permessi",
+      chat: "Può inviare chat nelle aree di lavoro a cui viene aggiunto.",
+      "no-providers":
+        "Non può modificare le connessioni LLM, vectorDB, embedding o altre connessioni.",
+    },
+    groups: {
+      workspace: {
+        title: "Aree di lavoro e utenti",
+        description:
+          "Un gestore ha tutti questi permessi. Un utente Standard allega solo file alle chat.",
+      },
+      system: {
+        title: "Amministrazione del sistema",
+        description:
+          "Per impostazione predefinita, solo gli amministratori hanno questi permessi. Assegnali con cura.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Accedi a tutte le aree di lavoro",
+        description:
+          "Apri ogni area di lavoro senza esserne membro. Senza questo permesso, il ruolo raggiunge solo le aree di lavoro di cui l'utente è membro, e gli altri permessi sulle aree di lavoro valgono solo lì.",
+      },
+      workspacesCreate: {
+        title: "Crea aree di lavoro",
+        description:
+          "Crea nuove aree di lavoro. Chi le crea ne diventa membro.",
+      },
+      workspacesManage: {
+        title: "Gestisci le impostazioni delle aree di lavoro",
+        description:
+          "Modifica le impostazioni e il prompt di un'area di lavoro, reimposta il suo database vettoriale o eliminala.",
+      },
+      workspacesMembers: {
+        title: "Gestisci i membri delle aree di lavoro",
+        description: "Scegli quali utenti appartengono a un'area di lavoro.",
+      },
+      documentsAttach: {
+        title: "Allega file alle chat",
+        description:
+          "Allega file e immagini a una chat. Vengono letti solo per quella chat e non vengono aggiunti ai documenti dell'area di lavoro. Gli utenti Standard hanno questo permesso.",
+      },
+      documentsManage: {
+        title: "Gestisci i documenti dell'area di lavoro",
+        description:
+          "Carica e incorpora documenti nella base di conoscenza di un'area di lavoro, rimuovili e usa i connettori dati. La libreria dei documenti è condivisa, quindi questo ruolo vede ogni documento caricato sull'istanza.",
+      },
+      usersManage: {
+        title: "Gestisci utenti",
+        description:
+          "Crea, modifica, sospendi ed elimina utenti. Possono assegnare solo ruoli che non hanno più permessi dei propri, e non possono mai intervenire su un amministratore.",
+      },
+      invitesManage: {
+        title: "Gestisci inviti",
+        description: "Crea e disattiva link di invito.",
+      },
+      chatsViewAll: {
+        title: "Visualizza tutte le chat",
+        description: "Visualizza, esporta ed elimina le chat di ogni utente.",
+      },
+      customizationManage: {
+        title: "Personalizza l'istanza",
+        description:
+          "Modifica il nome, il logo, i link del footer e le altre impostazioni grafiche dell'istanza.",
+      },
+      browserExtensionManage: {
+        title: "Usa l'estensione del browser",
+        description: "Crea e usa chiavi API dell'estensione del browser.",
+      },
+      localModelsManage: {
+        title: "Gestisci i modelli integrati",
+        description:
+          "Scarica e rimuovi i modelli per il motore LLM integrato, dove è abilitato.",
+      },
+      aiProvidersManage: {
+        title: "Gestisci i provider AI",
+        description:
+          "Modifica le impostazioni di LLM, database vettoriale, embedder, suddivisione del testo, generazione di immagini, voce e trascrizione, e i router dei modelli.",
+        warning:
+          "Questo decide dove vengono inviate tutte le chat e i documenti dell'istanza, ed espone le impostazioni dei provider.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gestisci il prompt di sistema predefinito",
+        description:
+          "Modifica il prompt di sistema con cui partono le nuove aree di lavoro.",
+      },
+      promptVariablesManage: {
+        title: "Gestisci le variabili del prompt di sistema",
+        description:
+          "Crea, modifica ed elimina le variabili del prompt di sistema.",
+      },
+      agentSkillsManage: {
+        title: "Gestisci le abilità dell'agente",
+        description:
+          "Attiva e disattiva le abilità dell'agente per l'istanza e configurale, e gestisci i flussi degli agenti, i server MCP e le abilità importate.",
+        warning:
+          "I server MCP e le abilità importate eseguono codice sul server, quindi è quasi come avere accesso amministratore.",
+      },
+      communityHubManage: {
+        title: "Usa il Community Hub",
+        description:
+          "Collega l'istanza al Community Hub e importa o pubblica elementi.",
+        warning: "Le abilità dell'agente importate eseguono codice sul server.",
+      },
+      embedsManage: {
+        title: "Gestisci le chat incorporate",
+        description:
+          "Crea, modifica ed elimina i widget di chat incorporate per qualsiasi area di lavoro, e visualizza ed esporta le loro chat.",
+      },
+      eventLogsManage: {
+        title: "Visualizza i log degli eventi",
+        description: "Visualizza e cancella i log degli eventi dell'istanza.",
+      },
+      apiKeysManage: {
+        title: "Gestisci le chiavi API Sviluppatore",
+        description: "Crea ed elimina le chiavi API Sviluppatore.",
+        warning:
+          "Una chiave API Sviluppatore può fare tutto ciò che può fare un amministratore, inclusa la creazione di amministratori.",
+      },
+      mobileManage: {
+        title: "Gestisci AnythingLLM Mobile",
+        description:
+          "Associa e rimuovi i dispositivi AnythingLLM Mobile. Un dispositivo associato agisce come l'utente che lo ha associato.",
+      },
     },
   },
 };

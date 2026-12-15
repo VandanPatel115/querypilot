@@ -120,6 +120,17 @@ async function extractPdfVisionImages(fullFilePath) {
   return visionImages;
 }
 
+/**
+ * Best-effort author from a PDF's Info dictionary. Author names the person who
+ * wrote the document, so it is preferred; Creator names the application that
+ * produced the PDF and is used only when Author is missing.
+ * @param {Object|undefined} info - the Info dictionary from pdf.js getMetadata()
+ * @returns {string|null}
+ */
+function pdfAuthor(info) {
+  return info?.Author || info?.Creator || null;
+}
+
 async function asPdf({
   fullFilePath = "",
   filename = "",
@@ -134,13 +145,20 @@ async function asPdf({
   const pageContent = [];
   let docs = await pdfLoader.load();
 
-  if (docs.length === 0) {
+  // A scan can carry a text layer with no text in it, which gives empty pages.
+  if (!docs.some((doc) => doc.pageContent?.length)) {
     console.log(
       `[asPDF] No text content found for ${filename}. Will attempt OCR parse.`
     );
-    docs = await new OCRLoader({
-      targetLanguages: options?.ocr?.langList,
-    }).ocrPDF(fullFilePath);
+    try {
+      docs = await new OCRLoader({
+        targetLanguages: options?.ocr?.langList,
+      }).ocrPDF(fullFilePath);
+    } catch (error) {
+      console.error(`[asPDF] OCR failed for ${filename}: ${error.message}`);
+      if (!options.absolutePath) trashFile(fullFilePath);
+      return { success: false, reason: error.message, documents: [] };
+    }
   }
 
   for (const doc of docs) {
@@ -177,14 +195,14 @@ async function asPdf({
     );
   }
 
-  const content = pageContent.join("");
+  const content = pageContent.join("\n\n");
   const data = {
     id: v4(),
     url: "file://" + fullFilePath,
     title: metadata.title || filename,
     docAuthor:
       metadata.docAuthor ||
-      docs[0]?.metadata?.pdf?.info?.Creator ||
+      pdfAuthor(docs[0]?.metadata?.pdf?.info) ||
       "no author found",
     description:
       metadata.description ||

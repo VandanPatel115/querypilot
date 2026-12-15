@@ -1,8 +1,13 @@
+const { reasoningParams } = require("../../../helpers/reasoningEffort");
 const OpenAI = require("openai");
 const Provider = require("./ai-provider.js");
 const InheritMultiple = require("./helpers/classes.js");
 const UnTooled = require("./helpers/untooled.js");
-const { tooledStream, tooledComplete } = require("./helpers/tooled.js");
+const {
+  tooledStream,
+  tooledComplete,
+  temperatureParam,
+} = require("./helpers/tooled.js");
 const { RetryError } = require("../error.js");
 const { toValidNumber } = require("../../../http/index.js");
 
@@ -11,7 +16,7 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
 
   constructor(config = {}) {
     super();
-    const { model = "deepseek-chat" } = config;
+    const { model = "deepseek-flash", reasoningEffort = null } = config;
     const client = new OpenAI({
       baseURL: "https://api.deepseek.com/v1",
       apiKey: process.env.DEEPSEEK_API_KEY ?? null,
@@ -20,6 +25,7 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
     this.providerTag = "deepseek";
     this._client = client;
     this.model = model;
+    this.reasoningEffort = reasoningEffort;
     this.verbose = true;
     this.maxTokens = process.env.DEEPSEEK_MAX_TOKENS
       ? toValidNumber(process.env.DEEPSEEK_MAX_TOKENS, 1024)
@@ -30,19 +36,17 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
     return this._client;
   }
 
-  get supportsAgentStreaming() {
-    return true;
+  /**
+   * The reasoning portion of the request body. The effort is validated against
+   * the model before the provider is built, so it only needs mapping here.
+   * @returns {object}
+   */
+  get reasoningConfig() {
+    return reasoningParams("deepseek", this.reasoningEffort, this.model);
   }
 
-  /**
-   * DeepSeek models do not support vision/image inputs.
-   * Strip attachments from messages to prevent API errors.
-   * @param {Object} message - Message with potential attachments
-   * @returns {Object} Message without attachments
-   */
-  formatMessageWithAttachments(message) {
-    const { attachments: _, ...rest } = message;
-    return rest;
+  get supportsAgentStreaming() {
+    return true;
   }
 
   /**
@@ -58,6 +62,7 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
       "deepseek-reasoner",
       "deepseek-v4-flash",
       "deepseek-v4-pro",
+      "deepseek-flash",
     ].includes(this.model);
   }
 
@@ -72,6 +77,7 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
     return await this.client.chat.completions
       .create({
         model: this.model,
+        ...temperatureParam(this.temperature),
         messages,
         max_tokens: this.maxTokens,
       })
@@ -90,42 +96,19 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
   async #handleFunctionCallStream({ messages = [] }) {
     return await this.client.chat.completions.create({
       model: this.model,
+      ...temperatureParam(this.temperature),
       stream: true,
       messages,
     });
   }
 
-  /**
-   * Strip attachments from all messages since DeepSeek doesn't support vision.
-   * @param {Array} messages - Array of messages
-   * @returns {Array} Messages with attachments removed
-   */
-  #stripAttachments(messages) {
-    let hasAttachments = false;
-    const stripped = messages.map((msg) => {
-      if (msg.attachments && msg.attachments.length > 0) {
-        hasAttachments = true;
-        const { attachments: _, ...rest } = msg;
-        return rest;
-      }
-      return msg;
-    });
-    if (hasAttachments) {
-      this.providerLog(
-        "DeepSeek does not support vision - stripped image attachments from messages."
-      );
-    }
-    return stripped;
-  }
-
   async stream(messages, functions = [], eventHandler = null) {
-    const useNative = functions.length > 0 && this.supportsNativeToolCalling();
-    const cleanedMessages = this.#stripAttachments(messages);
+    const useNative = this.supportsNativeToolCalling();
 
     if (!useNative) {
       return await UnTooled.prototype.stream.call(
         this,
-        cleanedMessages,
+        messages,
         functions,
         this.#handleFunctionCallStream.bind(this),
         eventHandler
@@ -140,7 +123,7 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
       return await tooledStream(
         this.client,
         this.model,
-        cleanedMessages,
+        messages,
         functions,
         eventHandler,
         this.#tooledOptions
@@ -160,13 +143,12 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
   }
 
   async complete(messages, functions = []) {
-    const useNative = functions.length > 0 && this.supportsNativeToolCalling();
-    const cleanedMessages = this.#stripAttachments(messages);
+    const useNative = this.supportsNativeToolCalling();
 
     if (!useNative) {
       return await UnTooled.prototype.complete.call(
         this,
-        cleanedMessages,
+        messages,
         functions,
         this.#handleFunctionCallChat.bind(this)
       );
@@ -176,7 +158,7 @@ class DeepSeekProvider extends InheritMultiple([Provider, UnTooled]) {
       const result = await tooledComplete(
         this.client,
         this.model,
-        cleanedMessages,
+        messages,
         functions,
         this.getCost.bind(this),
         this.#tooledOptions

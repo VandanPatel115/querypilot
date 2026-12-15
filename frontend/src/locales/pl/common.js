@@ -54,6 +54,7 @@ const TRANSLATIONS = {
     "workspaces-name": "Nazwa obszaru roboczego",
     selection: "Wybór modelu",
     saving: "Zapisywanie...",
+    saved: "Zapisano",
     save: "Zapisz zmiany",
     previous: "Poprzednia strona",
     next: "Następna strona",
@@ -68,6 +69,7 @@ const TRANSLATIONS = {
     stopped: "Zatrzymano",
     loading: "Ładowanie",
     refresh: "Odświeżyć",
+    noResults: "Nie znaleziono żadnych wyników",
   },
   settings: {
     title: "Ustawienia instancji",
@@ -111,6 +113,8 @@ const TRANSLATIONS = {
     },
     "scheduled-jobs": "Zaplanowane zadania",
     "model-router": "Przykładowy router",
+    "image-generation": "Generowanie obrazów",
+    roles: "Role",
   },
   login: {
     "multi-user": {
@@ -137,6 +141,35 @@ const TRANSLATIONS = {
       uploadDocument: "Załaduj dokument",
     },
     greeting: "W czym mogę Ci dzisiaj pomóc?",
+    greetings: {
+      anytime: {
+        working_on: "Nad czym pracujemy?",
+        on_your_mind: "O czym myślisz?",
+        where_to_start: "Od czego zaczniemy?",
+        ready: "Jestem gotowy, gdy tylko zechcesz.",
+        think_it_through: "Przemyślmy to.",
+      },
+      morning: {
+        good_morning: "Dzień dobry",
+        first_today: "Dzień dobry. Od czego dziś zaczynamy?",
+        fresh_start: "Nowy początek. Od czego zaczniemy?",
+      },
+      afternoon: {
+        good_afternoon: "Dzień dobry",
+        tackling: "Dzień dobry. Czym się zajmiemy?",
+        next_on_list: "Co następne na liście?",
+        keep_moving: "Działajmy dalej.",
+      },
+      evening: {
+        good_evening: "Dobry wieczór",
+        finish_strong: "Dobry wieczór. Zakończmy dzień mocnym akcentem.",
+      },
+      night: {
+        midnight_oil: "Pracujesz do późna?",
+        late_one: "Długi wieczór? Przemyślmy to.",
+        still_up: "Jeszcze nie śpisz? Jestem gotowy, gdy tylko zechcesz.",
+      },
+    },
   },
   "new-workspace": {
     title: "Nowy obszar roboczy",
@@ -244,7 +277,27 @@ const TRANSLATIONS = {
       title: "Temperatura modelu",
       "desc-end":
         "Im wyższa liczba, tym większa kreatywność. W przypadku niektórych modeli może to prowadzić do niespójnych odpowiedzi przy zbyt wysokich ustawieniach.",
+      placeholder: "Domyślna wartość dostawcy",
     },
+    reasoning_effort: {
+      title: "Wysiłek rozumowania",
+      default: "Domyślna wartość dostawcy",
+      cannot_disable: "Ten model nie może wyłączyć rozumowania.",
+      levels: {
+        off: "Wyłączone",
+        on: "Włączone",
+        minimal: "Minimalny",
+        low: "Niski",
+        medium: "Średni",
+        high: "Wysoki",
+        xhigh: "Bardzo wysoki",
+        max: "Maksymalny",
+      },
+    },
+    token_limit_reached:
+      "Odpowiedź osiągnęła maksymalną dopuszczalną liczbę tokenów. Zwiększ limit maksymalnej liczby tokenów, które model może wygenerować, aby uzyskać dłuższe odpowiedzi.",
+    no_response: "Model nie odpowiedział.",
+    agent_session_exited: "Sesja agenta została zakończona.",
   },
   "vector-workspace": {
     identifier: "Identyfikator wektorowej bazy danych",
@@ -322,8 +375,6 @@ const TRANSLATIONS = {
         description:
           "Umożliw agentowi korzystanie z języka SQL, aby odpowiadał na Twoje pytania, poprzez połączenie z różnymi dostawcami baz danych SQL.",
       },
-      default_skill:
-        "Domyślnie, ta umiejętność jest włączona, ale można ją wyłączyć, jeśli nie chcemy, aby była dostępna dla agenta.",
       filesystem: {
         title: "Dostęp do systemu plików",
         description:
@@ -736,6 +787,13 @@ const TRANSLATIONS = {
         description:
           "Umożliw agentowi tworzenie powtarzalnych zadań w harmonogramie bezpośrednio z czatu (np. „codziennie w poniedziałek o 9:00, podsumuj zawartość mojej skrzynki pocztowej i wyślij mi e-mail”). Funkcja dostępna tylko w trybie dla jednego użytkownika.",
       },
+      generateImage: {
+        title: "Generuj obrazy",
+        description:
+          "Pozwól przedstawicielowi generować obrazy na podstawie rozmowy lub edytować dołączone obrazy, korzystając z wybranego dostawcy usług generowania obrazów.",
+        noProvider:
+          "Nie skonfigurowano dostawcy generowania obrazów, więc ta umiejętność zakończy się błędem, gdy agent jej użyje. Najpierw <a>skonfiguruj dostawcę</a>.",
+      },
     },
     mcp: {
       title: "Serwery MCP",
@@ -748,7 +806,7 @@ const TRANSLATIONS = {
       "start-server": "Uruchom serwer MCP",
       "delete-server": "Usuń serwer MCP",
       "tool-count-warning":
-        "Ten serwer MCP ma włączone <b> narzędzia, które będą zużywać kontekst w każdej rozmowie.</b> Rozważ wyłączenie niepotrzebnych narzędzi, aby oszczędzać kontekst.",
+        "Ten serwer MCP ma <b>włączone narzędzia ({{count}})</b>, które będą zużywać kontekst w każdej rozmowie.<br />Rozważ wyłączenie niepotrzebnych narzędzi, aby oszczędzać kontekst.",
       "startup-command": "Polecenie uruchamiające",
       command: "Rozkaz",
       arguments: "Argumenty",
@@ -811,6 +869,12 @@ const TRANSLATIONS = {
       title: "Branding i white-labeling",
       description:
         "Oznakuj swoją instancję AnythingLLM niestandardowym brandingiem.",
+      tabs: {
+        identity: "Tożsamość",
+        colors: "Kolory",
+        sidebar: "Pasek boczny",
+        browser: "Przeglądarka",
+      },
     },
     chat: {
       title: "Czat",
@@ -888,6 +952,41 @@ const TRANSLATIONS = {
         description:
           "Wyświetlanie odpowiedzi w formacie HTML w odpowiedziach asystenta.\nMoże to prowadzić do znacznie wyższej jakości odpowiedzi, ale również wiąże się z potencjalnymi zagrożeniami bezpieczeństwa.",
       },
+      "disable-auto-scroll": {
+        title: "Wyłącz automatyczne przewijanie",
+        description:
+          "Wyłącz automatyczne przewijanie do końca okna czatu po otrzymaniu nowych wiadomości.",
+      },
+      palette: {
+        title: "Paleta kolorów",
+        description:
+          "Wybierz paletę kolorów. Dotyczy zarówno trybu jasnego, jak i ciemnego.",
+        enforced:
+          "Twój administrator ustawił paletę kolorów dla tej konkretnej instancji.",
+        "default-badge": "Domyślne",
+      },
+      "instance-palettes": {
+        title: "Palety kolorów",
+        description:
+          "Kliknij paletę, aby ustawić ją jako domyślną dla wszystkich w tej instancji. Niestandardowe palety składają się z koloru głównego, który barwi tło, pasek boczny i zawartość, oraz koloru akcentu dla przycisków i linków.",
+        new: "Nowa paleta",
+        edit: "Edytuj paletę",
+        delete: "Usuń paletę",
+        name: "Nazwa palety",
+        "name-required": "Nadaj palecie nazwę.",
+        colors: {
+          main: "Główny kolor",
+          accent: "Kolor akcentu",
+        },
+        "preview-note":
+          "Zmiany są widoczne w podglądzie w całej aplikacji i zostaną zapisane po kliknięciu „Gotowe”.",
+        done: "Gotowe",
+        cancel: "Anuluj",
+        enforce: "Wymuś domyślną paletę",
+        "enforce-description":
+          "Wszyscy w tej instancji używają domyślnej palety i nie mogą jej zmienić.",
+        "save-failed": "Nie udało się zapisać palet kolorów: {{error}}",
+      },
     },
   },
   api: {
@@ -914,6 +1013,35 @@ const TRANSLATIONS = {
         helper:
           "Opcjonalne. Użyj przyjaznej nazwy, aby później łatwo rozpoznać ten klucz.",
       },
+      editTitle: "Edytuj zakresy klucza API",
+      save: "Zapisz",
+      scope: {
+        label: "Zakresy",
+        helper: {
+          full: "Może uzyskiwać dostęp do wszystkiego w tej instancji i wszystkim zarządzać.",
+          chat: "Czatowanie z obszarami roboczymi i w wątkach, tworzenie nowych wątków i czytanie historii czatu.",
+          workspace:
+            "Aktualizowanie lub usuwanie obszarów roboczych, ich osadzonych dokumentów i wątków. Do czatowania potrzebny jest zakres „Czat”.",
+          documents:
+            "Przesyłanie, czytanie i porządkowanie dokumentów we wspólnym magazynie dokumentów. Klucz ograniczony do wybranych obszarów roboczych może przesyłać tylko do tych obszarów.",
+          openai:
+            "Korzystanie z punktów końcowych zgodnych z OpenAI, w tym z Chat completions w obszarach roboczych klucza.",
+          embeds: "Zarządzanie osadzonymi czatami i czytanie ich rozmów.",
+          mcp: "Wyświetlanie, uruchamianie, zatrzymywanie i usuwanie serwerów MCP oraz włączanie i wyłączanie ich narzędzi. Dodanie lub edycja serwera wymaga „Pełnego dostępu”.",
+          users:
+            "Zarządzanie użytkownikami, zaproszeniami i członkostwem w obszarach roboczych. Nie może tworzyć ani zmieniać administratorów.",
+          sso: "Wydawanie tokenów logowania, które logują jako dowolny użytkownik, także administrator. Traktuj ten klucz jak klucz z pełnym dostępem.",
+        },
+      },
+      workspaces: {
+        label: "Ogranicz do wybranych obszarów roboczych",
+        placeholder: "Wybierz obszary robocze",
+        empty: "Nie znaleziono obszarów roboczych",
+        helper:
+          "Bez ograniczenia zakresy klucza obejmują wszystkie obszary robocze.",
+        instanceWide:
+          "Te zakresy działają na całą instancję i nie są ograniczone do wybranych obszarów roboczych: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiuj klucz API",
@@ -921,12 +1049,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Czy na pewno chcesz dezaktywować ten klucz API?\nPo tej operacji nie będzie już można go używać.\n\nTej akcji nie można cofnąć.",
+      edit: "Edytuj zakresy",
+      noScopes: "Brak zakresów",
+      noWorkspaces: "Brak obszarów roboczych",
     },
     table: {
       name: "Nazwa",
       key: "Klucz API",
       by: "Utworzony przez",
       created: "Utworzony o",
+      scope: "Zakres",
+    },
+    scopes: {
+      full: "Pełny dostęp",
+      chat: "Czat",
+      workspace: "Obszary robocze",
+      documents: "Dokumenty",
+      openai: "Zgodne z OpenAI",
+      embeds: "Osadzone czaty",
+      mcp: "Serwery MCP",
+      users: "Użytkownicy",
+      sso: "SSO",
     },
   },
   llm: {
@@ -943,6 +1086,11 @@ const TRANSLATIONS = {
         model_type: "Typ modelu",
         default: "Domyślne",
         reasoning: "Uzasadnienie",
+        agent_api: "API agenta",
+        agent_api_tooltip:
+          "API używane do wywołań agenta. Pozostaw Chat Completions, chyba że Twoje wdrożenie wymaga Responses API (np. GPT-6 z narzędziami). Nie każdy model ani region obsługuje Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           "Jeśli w Państwa systemie używany jest model rozumowania (np. o1, o1-mini, o3-mini), ustaw tę opcję na „Rozumowanie”. W przeciwnym razie, Państwa zapytania w czacie mogą nie działać.",
       },
@@ -1020,6 +1168,7 @@ const TRANSLATIONS = {
       message: "Wiadomość",
       response: "Odpowiedź",
       at: "Wysłane o",
+      feedback: "Opinia",
     },
   },
   event: {
@@ -1171,10 +1320,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Dokumenty",
       "data-connectors": "Źródła danych",
-      "desktop-only":
-        "Edycja tych ustawień jest dostępna tylko w wersji desktopowej. Aby kontynuować, przejdź do tej strony na komputerze.",
-      dismiss: "Odrzuć",
-      editing: "Edycja",
     },
     directory: {
       "my-documents": "Moje dokumenty",
@@ -1194,6 +1339,25 @@ const TRANSLATIONS = {
       save_embed: "Zapisz",
       "total-documents_one": "{{count}} dokument",
       "total-documents_other": "{{count}} dokumenty",
+      "search-results_one": "{{count}} wynik",
+      "search-results_other": "Wyniki {{count}}",
+      "in-workspace": "W miejscu pracy",
+      "upload-files": "Prześlij pliki",
+      "add-link": "Dodaj link",
+      "selected-count_one": "{{count}} został wybrany",
+      "selected-count_other": "{{count}} wybrano",
+      "move-to-folder": "Przenieś do folderu",
+      "ready-to-embed_one": "Plik {{count}} gotowy do wstawienia",
+      "ready-to-embed_other": "Pliki {{count}} gotowe do wstawienia",
+      "add-to-queue": "Dodaj do kolejki",
+      staged: "Gotowy do włączenia",
+      pinned: "Oznaczony",
+      watching: "Oglądanie",
+      pin: "Dodaj do pulpitu",
+      unpin: "Usuń z obszaru roboczego",
+      watch: "Uważaj na zmiany",
+      unwatch: "Przestań czekać na zmiany",
+      "remove-from-workspace": "Usunięcie z obszaru roboczego",
     },
     upload: {
       "processor-offline": "Procesor dokumentów niedostępny",
@@ -1231,8 +1395,56 @@ const TRANSLATIONS = {
       watch_explained_block3_end: " widok administratora.",
       accept: "Ok, rozumiem",
     },
+    gitea: {
+      name: "Repozytorium Gitea",
+      description:
+        "Zaimportuj całą publiczną lub prywatną repozytorium z dowolnej instancji Gitea w jednym kliknięciu.",
+      URL: "Adres repozytorium Gitea",
+      URL_explained:
+        "Adres URL repozytorium, które chcesz pobrać na swojej instancji Gitea – wspierane są również instancje samodzielnie zarządzane.",
+      token: "Token dostępu do Gitea",
+      optional: "opcjonalne",
+      token_explained:
+        "Token dostępu jest wymagany do pobierania prywatnych repozytoriów lub repozytoriów na serwerach, które wymagają uwierzytelniania.",
+      token_explained_start: "Bez",
+      token_explained_link1: "Token dostępu",
+      token_explained_end:
+        "Można pobierać tylko repozytoria, które są publicznie dostępne przez Twoją instancję Gitea.",
+      ignores: "Plik ignoruje",
+      git_ignore:
+        "Utwórz plik w formacie `.gitignore`, aby wykluczyć określone pliki podczas pobierania. Po wprowadzeniu nazwy każdego pliku, który chcesz pominąć, naciśnij Enter.",
+      task_explained:
+        "Po zakończeniu procesu, wszystkie pliki będą dostępne do włączenia w obszary robocze za pomocą narzędzia wyboru dokumentów.",
+      branch: "Główna gałąź, z której chcesz pobrać pliki.",
+      branch_loading: "– Wczytywanie dostępnych gałęzi –",
+      branch_explained: "Główna gałąź, z której chcesz pobrać pliki.",
+      token_information:
+        "Bez wprowadzenia wartości tokenu dostępu do <b>Gitea</b>, ten adapter danych będzie mógł pobierać tylko pliki z repozytoriów, które są <b>dostępne publicznie</b> w Twojej instancji Gitea.",
+    },
   },
   chat_window: {
+    preset_compact_description:
+      "Podsumuj tę rozmowę, aby zwolnić miejsce w oknie kontekstowym.",
+    compaction: {
+      compact_chat: "Podsumuj rozmowę, aby zwolnić miejsce",
+      summarized: "Rozmowa podsumowana",
+      tokens: "~{{tokens}} tokenów",
+      summarizing: "Podsumowywanie rozmowy...",
+      summarizing_step: "Podsumowywanie rozmowy ({{step}} z {{steps}})...",
+      title: "Podsumowanie rozmowy",
+      description:
+        "Wiadomości znajdujące się powyżej tego punktu nadal są wyświetlane, ale model otrzymuje zamiast nich podsumowanie.",
+      chats_summarized: "Podsumowane rozmowy",
+      tokens_saved: "Zaoszczędzone tokeny",
+      before: "Przed",
+      after: "Po",
+      stopped:
+        "Podsumowywanie zostało zatrzymane. Twoja rozmowa nie została zmieniona.",
+      failed: "Nie udało się podsumować rozmowy.",
+    },
+    loading_chat_history: "Ładowanie historii czatu...",
+    loading_chat_recalling: "Odtwarzam naszą rozmowę...",
+    loading_chat_remembering: "Przypominam sobie, o czym rozmawialiśmy...",
     attachments_processing: "Załączniki są przetwarzane. Proszę czekać...",
     send_message: "Wyślij wiadomość",
     attach_file: "Dołącz plik do tego czatu",
@@ -1323,6 +1535,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Prześlij wszystkie",
       batch_next: "Następne",
       answer_skipped: "[użytkownik pominął]",
+      email: {
+        send_title: "Wyślij e-mail",
+        reply_title: "Wyślij odpowiedź",
+        draft_title: "Utwórz wersję roboczą",
+        draft_reply_title: "Utwórz wersję roboczą odpowiedzi",
+        update_draft_title: "Zaktualizuj wersję roboczą",
+        send_draft_title: "Wyślij wersję roboczą",
+        via_provider: "przez {{provider}}",
+        to: "Do:",
+        subject: "Temat:",
+        add_recipient: "Dodaj odbiorcę",
+        remove_recipient: "Usuń {{email}}",
+        edit: "Edytuj",
+        done: "Gotowe",
+        deny: "Odrzuć",
+        sent_to: "Do {{recipients}}",
+        sent: "Wysłano",
+        saved_to: "Zapisano wersję roboczą · Do {{recipients}}",
+        saved: "Zapisano wersję roboczą",
+        attachment_one: "Załączniki: {{count}}",
+        attachment_other: "Załączniki: {{count}}",
+        not_sent_denied: "Nie wysłano · agentowi polecono przerwać",
+        not_sent_timeout: "Nie wysłano · brak odpowiedzi na czas",
+        not_saved_denied: "Nie zapisano · agentowi polecono przerwać",
+        not_saved_timeout: "Nie zapisano · brak odpowiedzi na czas",
+        show_preview: "Pokaż e-mail",
+        hide_preview: "Ukryj e-mail",
+      },
     },
     custom_skills: "Dostosowane umiejętności",
     agent_flows: "Przepływy agencji",
@@ -1374,6 +1614,34 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Błąd transkrypcji: {{error}}",
     export: "Eksportuj czat jako…",
     exporting: "Eksportowanie...",
+    preset_img_description: "Wygeneruj obraz na podstawie tekstu",
+    generating_response: "Generowanie odpowiedzi",
+    response_failed: "Nie udało się odpowiedzieć na wiadomość.",
+    response_failed_reason: "Powód: {{reason}}",
+    thought_in_progress: "Model myśli…",
+    thoughts: "Myśli",
+    leave_generating: {
+      title: "Przestań generować odpowiedź?",
+      description:
+        "Wkrótce opuścisz tę rozmowę, co spowoduje zatrzymanie działania modelu i uniemożliwi jego odtworzenie.",
+      cancel: "Anuluj",
+      confirm: "Kontynuuj",
+    },
+    context_window: {
+      title: "Okno kontekstowe",
+      usage: "{{used}} / {{window}} tokenów",
+      estimates: "Liczby tokenów są szacunkowe.",
+      parts: {
+        system: "Prompt systemowy",
+        tools: "Definicje narzędzi",
+        chat: "Wiadomości czatu",
+        files: "Pliki i dokumenty",
+        other: "Pozostałe (narzędzia i wyniki wyszukiwania, wspomnienia)",
+      },
+      attached_files: "Dołączone pliki ({{count}})",
+      tokens: "{{tokens}} tokenów",
+      no_files: "Brak załączonych plików",
+    },
   },
   profile_settings: {
     edit_account: "Edytuj konto",
@@ -1933,7 +2201,204 @@ const TRANSLATIONS = {
       "select-router-error": "Wybierz router",
       "invalid-model": "Nieprawidłowy wybór modelu",
       "routed-to": "Przekazane do <route>{{model}}</route>",
-      "routed-to-rule": "Przekazane do <route> przez <rule>",
+      "routed-to-rule":
+        "Przekazane do <route>{{model}}</route> przez <rule>{{ruleTitle}}</rule>",
+    },
+  },
+  imageGeneration: {
+    title: "Preferowane metody generowania obrazów",
+    description:
+      "Skonfiguruj dostawcę, którego używasz do generowania obrazów z polecenia `/img`.",
+    provider: "Dostawca usług generowania obrazów",
+    card: {
+      "failed-to-load": "Nie udało się załadować obrazu.",
+      "alt-text": "Wygenerowane zdjęcie",
+      edit: "Edytuj",
+      download: "Pobierz",
+    },
+    pending: {
+      heading: "Tworzenie obrazu…",
+      description:
+        "To może zająć trochę czasu. Będzie dostępne tutaj, gdy tylko zostanie przygotowane.",
+      aborted: "Generowanie obrazu zostało przerwane.",
+    },
+  },
+  roles: {
+    title: "Role",
+    description:
+      "Każdy użytkownik ma jedną rolę. Wbudowanych ról nie można zmieniać. Niestandardowa rola może prowadzić czaty w obszarach roboczych, do których dodano jej użytkowników, oraz w ramach wybranych uprawnień. Zarządzać rolami mogą tylko administratorzy. Usunięcie niestandardowej roli przenosi jej użytkowników z powrotem do roli domyślnej.",
+    "new-role": "Nowa rola",
+    table: {
+      role: "Rola",
+      permissions: "Uprawnienia",
+      users: "Użytkownicy",
+    },
+    "built-in": "Wbudowana",
+    "chat-only": "Tylko czat.",
+    edit: "Edytuj",
+    delete: "Usuń",
+    "delete-confirm": "Czy na pewno chcesz usunąć rolę {{role}}?",
+    "delete-users-note":
+      "Użytkownicy z tą rolą: {{count}}. Staną się zwykłymi użytkownikami.",
+    "delete-irreversible": "Tej operacji nie można cofnąć.",
+    deleted: "Rola została usunięta.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Może widzieć i robić wszystko w systemie.",
+      },
+      manager: {
+        label: "Menedżer",
+        summary:
+          "Ma wszystkie uprawnienia do obszarów roboczych i użytkowników. Nie może zmieniać połączeń LLM, wektorowej bazy danych (vectorDB), embeddings ani innych.",
+      },
+      default: {
+        label: "Standardowa",
+        summary:
+          "Może wysyłać tylko czaty z załącznikami w obszarach roboczych, do których został dodany.",
+      },
+    },
+    modal: {
+      "create-title": "Utwórz rolę",
+      "edit-title": "Edytuj rolę {{role}}",
+      name: "Nazwa roli",
+      "name-placeholder": "Osoba przesyłająca dokumenty",
+      permissions: "Uprawnienia",
+      "permissions-hint":
+        "Użytkownicy z tą rolą zawsze mogą czatować w obszarach roboczych, do których zostali dodani. Wybierz, co jeszcze mogą robić.",
+      error: "Błąd: {{error}}",
+      cancel: "Anuluj",
+      save: "Zapisz rolę",
+      create: "Utwórz rolę",
+    },
+    hint: {
+      title: "Uprawnienia",
+      chat: "Mogą prowadzić czaty w obszarach roboczych, do których zostali dodani.",
+      "no-providers":
+        "Nie można zmieniać połączeń LLM, wektorowej bazy danych (vectorDB), embeddings ani innych.",
+    },
+    groups: {
+      workspace: {
+        title: "Obszary robocze i użytkownicy",
+        description:
+          "Menedżer ma wszystkie te uprawnienia. Zwykły użytkownik tylko dołącza pliki do czatów.",
+      },
+      system: {
+        title: "Administracja systemem",
+        description:
+          "Domyślnie tylko administratorzy mają te uprawnienia. Przydzielaj je ostrożnie.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Dostęp do wszystkich obszarów roboczych",
+        description:
+          "Otwieranie każdego obszaru roboczego bez bycia jego członkiem. Bez tego uprawnienia rola obejmuje tylko obszary, których użytkownik jest członkiem, a pozostałe uprawnienia do obszarów roboczych działają tylko tam.",
+      },
+      workspacesCreate: {
+        title: "Tworzenie obszarów roboczych",
+        description:
+          "Tworzenie nowych obszarów roboczych. Twórca staje się członkiem.",
+      },
+      workspacesManage: {
+        title: "Zarządzanie ustawieniami obszaru roboczego",
+        description:
+          "Zmiana ustawień i promptu obszaru roboczego, resetowanie jego wektorowej bazy danych (vectorDB) lub usuwanie go.",
+      },
+      workspacesMembers: {
+        title: "Zarządzanie członkami obszaru roboczego",
+        description: "Wybór użytkowników należących do obszaru roboczego.",
+      },
+      documentsAttach: {
+        title: "Dołączanie plików do czatów",
+        description:
+          "Dołączanie plików i obrazów do czatu. Są odczytywane tylko na potrzeby tego czatu i nie są dodawane do dokumentów obszaru roboczego. Domyślni użytkownicy mają to uprawnienie.",
+      },
+      documentsManage: {
+        title: "Zarządzanie dokumentami obszaru roboczego",
+        description:
+          "Przesyłanie dokumentów i osadzanie ich w bazie wiedzy obszaru roboczego, usuwanie ich i korzystanie z konektorów danych. Biblioteka dokumentów jest wspólna, więc ta rola widzi wszystkie przesłane dokumenty w instancji.",
+      },
+      usersManage: {
+        title: "Zarządzanie użytkownikami",
+        description:
+          "Tworzenie, edytowanie, zawieszanie i usuwanie użytkowników. Mogą nadawać tylko role, które nie mają więcej uprawnień niż ich własna, i nigdy nie mogą zmieniać administratora.",
+      },
+      invitesManage: {
+        title: "Zarządzanie zaproszeniami",
+        description: "Tworzenie i dezaktywowanie linków zaproszeń.",
+      },
+      chatsViewAll: {
+        title: "Wyświetlanie wszystkich czatów",
+        description:
+          "Wyświetlanie, eksportowanie i usuwanie czatów wszystkich użytkowników.",
+      },
+      customizationManage: {
+        title: "Dostosowywanie instancji",
+        description:
+          "Zmiana nazwy instancji, logo, linków w stopce i innych ustawień wyglądu.",
+      },
+      browserExtensionManage: {
+        title: "Korzystanie z rozszerzenia przeglądarki",
+        description:
+          "Tworzenie i używanie kluczy API rozszerzenia przeglądarki.",
+      },
+      localModelsManage: {
+        title: "Zarządzanie wbudowanymi modelami",
+        description:
+          "Pobieranie i usuwanie modeli dla wbudowanego silnika LLM, jeśli jest włączony.",
+      },
+      aiProvidersManage: {
+        title: "Zarządzanie dostawcami AI",
+        description:
+          "Zmiana ustawień LLM, wektorowej bazy danych (vectorDB), embeddings, dzielenia tekstu, generowania obrazów, głosu i transkrypcji oraz routerów modeli.",
+        warning:
+          "Określa to, dokąd wysyłany jest każdy czat i dokument w instancji, i ujawnia ustawienia dostawców.",
+      },
+      defaultSystemPromptManage: {
+        title: "Zarządzanie domyślną instrukcją systemową",
+        description:
+          "Zmiana instrukcji systemowej, od której zaczynają się nowe obszary robocze.",
+      },
+      promptVariablesManage: {
+        title: "Zarządzanie zmiennymi instrukcji systemowej",
+        description:
+          "Tworzenie, edytowanie i usuwanie zmiennych instrukcji systemowej.",
+      },
+      agentSkillsManage: {
+        title: "Zarządzanie umiejętnościami agenta",
+        description:
+          "Włączanie i wyłączanie umiejętności agenta dla instancji oraz ich konfigurowanie, a także zarządzanie przepływami agentów, serwerami MCP i zaimportowanymi umiejętnościami.",
+        warning:
+          "Serwery MCP i zaimportowane umiejętności uruchamiają kod na serwerze, więc to niemal dostęp administratora.",
+      },
+      communityHubManage: {
+        title: "Korzystanie z Centrum Społeczności",
+        description:
+          "Połączenie instancji z Centrum Społeczności oraz importowanie lub publikowanie elementów.",
+        warning:
+          "Zaimportowane umiejętności agenta uruchamiają kod na serwerze.",
+      },
+      embedsManage: {
+        title: "Zarządzanie osadzonymi czatami",
+        description:
+          "Tworzenie, edytowanie i usuwanie widżetów osadzonych czatów dla dowolnego obszaru roboczego oraz wyświetlanie i eksportowanie ich czatów.",
+      },
+      eventLogsManage: {
+        title: "Wyświetlanie dzienników zdarzeń",
+        description: "Wyświetlanie i czyszczenie dzienników zdarzeń instancji.",
+      },
+      apiKeysManage: {
+        title: "Zarządzanie kluczami API dla programistów",
+        description: "Tworzenie i usuwanie kluczy API dla programistów.",
+        warning:
+          "Klucz API dla programistów może robić wszystko, co administrator, w tym tworzyć administratorów.",
+      },
+      mobileManage: {
+        title: "Zarządzanie AnythingLLM Mobile",
+        description:
+          "Parowanie i usuwanie urządzeń AnythingLLM Mobile. Sparowane urządzenie działa jako użytkownik, który je sparował.",
+      },
     },
   },
 };

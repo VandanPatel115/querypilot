@@ -7,39 +7,44 @@ const fs = require("fs");
 const path = require("path");
 
 const WorkspaceParsedFiles = {
-  create: async function ({
-    filename,
-    workspaceId,
-    userId = null,
-    threadId = null,
-    metadata = null,
-    tokenCountEstimate = 0,
-  }) {
+  /**
+   * Creates several parsed file records in one insert. Nothing is created if any record fails.
+   * @param {{filename: string, workspaceId: number, userId?: number|null, threadId?: number|null, metadata?: string|null, tokenCountEstimate?: number}[]} records
+   * @returns {Promise<{files: import("@prisma/client").workspace_parsed_files[]|null, error: string|null}>}
+   */
+  createMany: async function (records = []) {
     try {
-      const file = await prisma.workspace_parsed_files.create({
-        data: {
-          filename,
-          workspaceId: parseInt(workspaceId),
-          userId: userId ? parseInt(userId) : null,
-          threadId: threadId ? parseInt(threadId) : null,
-          metadata,
-          tokenCountEstimate,
-        },
+      const files = await prisma.workspace_parsed_files.createManyAndReturn({
+        data: records.map(
+          ({
+            filename,
+            workspaceId,
+            userId = null,
+            threadId = null,
+            metadata = null,
+            tokenCountEstimate = 0,
+          }) => ({
+            filename,
+            workspaceId: parseInt(workspaceId),
+            userId: userId ? parseInt(userId) : null,
+            threadId: threadId ? parseInt(threadId) : null,
+            metadata,
+            tokenCountEstimate,
+          })
+        ),
       });
 
-      await EventLogs.logEvent(
-        "workspace_file_uploaded",
-        {
-          filename,
-          workspaceId,
-        },
-        userId
-      );
+      for (const { filename, workspaceId, userId } of files)
+        await EventLogs.logEvent(
+          "workspace_file_uploaded",
+          { filename, workspaceId },
+          userId
+        );
 
-      return { file, error: null };
+      return { files, error: null };
     } catch (error) {
-      console.error("FAILED TO CREATE PARSED FILE RECORD.", error.message);
-      return { file: null, error: error.message };
+      console.error("FAILED TO CREATE PARSED FILE RECORDS.", error.message);
+      return { files: null, error: error.message };
     }
   },
 
@@ -101,13 +106,13 @@ const WorkspaceParsedFiles = {
   },
 
   /**
-   * Moves a parsed file to the documents and embeds it.
+   * Moves a parsed file into custom-documents so it can be embedded and removes the parsed file record.
    * @param {import("@prisma/client").users | null} user - The user performing the operation.
    * @param {number} fileId - The ID of the parsed file.
    * @param {import("@prisma/client").workspaces} workspace - The workspace the file belongs to.
-   * @returns {Promise<{ success: boolean, error: string | null, document: import("@prisma/client").workspace_documents | null }>} The result of the operation.
+   * @returns {Promise<string>} The document location, eg: custom-documents/my-file-uuid.json
    */
-  moveToDocumentsAndEmbed: async function (user = null, fileId, workspace) {
+  moveToDocuments: async function (user = null, fileId, workspace) {
     try {
       const parsedFile = await this.get({
         id: parseInt(fileId),
@@ -134,16 +139,31 @@ const WorkspaceParsedFiles = {
       const targetPath = path.join(customDocsPath, path.basename(location));
       fs.copyFileSync(sourceFile, targetPath);
       fs.unlinkSync(sourceFile);
+      return `custom-documents/${path.basename(location)}`;
+    } finally {
+      await this.delete({
+        id: parseInt(fileId),
+        ...(user ? { userId: user.id } : {}),
+        workspaceId: workspace.id,
+      });
+    }
+  },
 
+  /**
+   * Moves a parsed file to the documents and embeds it.
+   * @param {import("@prisma/client").users | null} user - The user performing the operation.
+   * @param {number} fileId - The ID of the parsed file.
+   * @param {import("@prisma/client").workspaces} workspace - The workspace the file belongs to.
+   * @returns {Promise<{ success: boolean, error: string | null, document: import("@prisma/client").workspace_documents | null }>} The result of the operation.
+   */
+  moveToDocumentsAndEmbed: async function (user = null, fileId, workspace) {
+    try {
+      const docpath = await this.moveToDocuments(user, fileId, workspace);
       const {
         failedToEmbed = [],
         errors = [],
         embedded = [],
-      } = await Document.addDocuments(
-        workspace,
-        [`custom-documents/${path.basename(location)}`],
-        parsedFile.userId
-      );
+      } = await Document.addDocuments(workspace, [docpath], user?.id ?? null);
 
       if (failedToEmbed.length > 0)
         throw new Error(errors[0] || "Failed to embed document");
@@ -156,12 +176,19 @@ const WorkspaceParsedFiles = {
     } catch (error) {
       console.error("Failed to move and embed file:", error);
       return { success: false, error: error.message, document: null };
-    } finally {
-      await this.delete({
-        id: parseInt(fileId),
-        ...(user ? { userId: user.id } : {}),
-        workspaceId: workspace.id,
+    }
+  },
+
+  migrateToMultiUser: async function (adminUserId) {
+    try {
+      await prisma.workspace_parsed_files.updateMany({
+        where: { userId: null },
+        data: { userId: adminUserId },
       });
+      return true;
+    } catch (error) {
+      console.error(error.message);
+      return false;
     }
   },
 

@@ -26,6 +26,14 @@ export default function messageToSpeech(message = "") {
   let text = message;
 
   /*
+   * Reasoning blocks (<think>...</think>) are internal model output and never
+   * part of the final answer — drop them (and any unterminated trailing
+   * <think> block) entirely so they are not spoken.
+   */
+  text = text.replace(/<think>[\s\S]*?<\/think>/gi, " ");
+  text = text.replace(/<think>[\s\S]*$/gi, " ");
+
+  /*
    * Remove fenced code blocks entirely — reading code aloud is rarely
    * useful and produces a long stream of unintelligible characters.
    */
@@ -66,11 +74,18 @@ export default function messageToSpeech(message = "") {
   /*
    * Bold / italic / strikethrough emphasis. Order matters — handle the
    * longer markers (`***`, `___`, `**`, `__`, `~~`) before the singletons
-   * so "asterisk" is never read aloud.
+   * so "asterisk" is never read aloud. Underscores only mark emphasis at
+   * the edges of a word, so `config_file_name` is read whole.
    */
-  text = text.replace(/(\*\*\*|___)([^*_]+)\1/g, "$2");
-  text = text.replace(/(\*\*|__)([^*_]+)\1/g, "$2");
-  text = text.replace(/(\*|_)([^*_\n]+)\1/g, "$2");
+  text = text.replace(/\*\*\*([^*]+)\*\*\*/g, "$1");
+  text = text.replace(
+    /(?<![\p{L}\p{N}])___([^*_]+)___(?![\p{L}\p{N}])/gu,
+    "$1"
+  );
+  text = text.replace(/\*\*([^*]+)\*\*/g, "$1");
+  text = text.replace(/(?<![\p{L}\p{N}])__([^*_]+)__(?![\p{L}\p{N}])/gu, "$1");
+  text = text.replace(/\*([^*\n]+)\*/g, "$1");
+  text = text.replace(/(?<![\p{L}\p{N}])_([^*_\n]+)_(?![\p{L}\p{N}])/gu, "$1");
   text = text.replace(/~~([^~]+)~~/g, "$1");
 
   /*
@@ -80,8 +95,25 @@ export default function messageToSpeech(message = "") {
   text = text.replace(/^\s*\|?\s*[:\-\s|]+\|[:\-\s|]+\s*$/gm, "");
   text = text.replace(/\|/g, ", ");
 
-  // HTML tags: strip but keep their text content.
-  text = text.replace(/<\/?[^>]+>/g, " ");
+  /*
+   * HTML tags and comments: strip but keep their text content. A tag starts
+   * with a letter, so "x < 5 and y > 3" is read whole.
+   */
+  text = text.replace(/<(?:\/?[a-z]|!)[^>]*>/gi, " ");
+
+  /*
+   * Emoji: TTS engines read these out by name ("smiling face with smiling
+   * eyes") or try to vocalize them, so drop them from the spoken text. This
+   * also removes the pieces that only exist to build an emoji: skin tone
+   * modifiers, flag letters, zero width joiners, variation selectors and the
+   * keycap mark (so a keycap 1 emoji is still read as "1"). The (c), (R)
+   * and TM signs are pictographic too but are kept, as they are ordinary
+   * text symbols.
+   */
+  text = text.replace(
+    /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0E|\uFE0F|\u20E3/gu,
+    " "
+  );
 
   // Collapse repeated whitespace (newlines and spaces) to single spaces.
   text = text.replace(/\s+/g, " ").trim();

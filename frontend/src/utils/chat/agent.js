@@ -8,6 +8,52 @@ import { THREAD_RENAME_EVENT } from "@/components/Sidebar/ActiveWorkspaces/Threa
 export const AGENT_SESSION_START = "agentSessionStart";
 export const AGENT_SESSION_END = "agentSessionEnd";
 
+// Socket events where the agent execution loop has paused and is waiting on
+// the user to respond (feedback prompt, tool approval, clarifying questions).
+// While one of these is pending the UI should show the send button instead of
+// the stop generation button.
+const AGENT_AWAITING_USER_EVENTS = [
+  "WAITING_ON_INPUT",
+  "toolApprovalRequest",
+  "clarificationRequest",
+  // An inline /img command finished while the session was paused awaiting
+  // feedback - it stays paused, so the send button must come back.
+  "imageGenerationCard",
+];
+
+// Bookkeeping events that never indicate the agent is actively working. Some
+// of these can arrive after the execution loop already finished (e.g.
+// rename_thread fires once the async chat save + thread auto-rename complete),
+// so they must not re-show the stop generation button.
+const AGENT_PASSIVE_EVENTS = ["rename_thread", "pptxSlidePreview"];
+const AGENT_PASSIVE_STREAM_EVENTS = [
+  "chatId",
+  "promptChatId",
+  "usageMetrics",
+  "citations",
+  "removeStatusResponse",
+];
+
+/**
+ * Determine what the chat loading state should become for an incoming agent
+ * socket event: `true` while the agent is actively working (stop generation
+ * button shows), `false` when it has paused to wait on the user (send button
+ * shows), and `null` for passive bookkeeping events that should leave the
+ * loading state untouched.
+ * @param {object|null} data - parsed agent socket event payload
+ * @returns {boolean|null}
+ */
+export function agentEventLoadingState(data) {
+  if (AGENT_AWAITING_USER_EVENTS.includes(data?.type)) return false;
+  if (AGENT_PASSIVE_EVENTS.includes(data?.type)) return null;
+  if (
+    data?.type === "reportStreamEvent" &&
+    AGENT_PASSIVE_STREAM_EVENTS.includes(data?.content?.type)
+  )
+    return null;
+  return true;
+}
+
 // Citations arrive as a terminal websocket event that must match an existing message by
 // uuid. On a thread's first message the empty->chat transition remounts the chat and
 // replays the send, so the citations event can land before its message exists in history.
@@ -19,15 +65,38 @@ function takeBufferedCitations(uuid) {
   bufferedCitations.delete(uuid);
   return citations;
 }
+
+/**
+ * Set the saved chat id on the latest prompt so it stays editable if the reply
+ * is stopped. Clears the pending placeholder's userMessage so the update does
+ * not resend the prompt.
+ * @param {Object[]} history
+ * @param {number} chatId
+ * @returns {Object[]}
+ */
+function tagPromptChatId(history, chatId) {
+  if (!chatId) return history;
+  const promptIdx = history.findLastIndex((msg) => msg.role === "user");
+  return history.map((msg, i) => {
+    if (i === promptIdx) return { ...msg, chatId };
+    if (msg.pending) return { ...msg, userMessage: null };
+    return msg;
+  });
+}
+
 const handledEvents = [
   "statusResponse",
   "fileDownloadCard",
+  "imageGenerationCard",
+  "imageGenerationPending",
   "scheduledJobCreated",
   "awaitingFeedback",
   "wssFailure",
+  "agentSessionExited",
   "rechartVisualize",
   "toolApprovalRequest",
   "clarificationRequest",
+  "pptxSlidePreview",
   // Streaming events
   "reportStreamEvent",
 ];
@@ -81,11 +150,37 @@ export default function handleSocketResponse(socket, event, setChatHistory) {
     if (!data.requestId || !data.skillName) return;
   } else if (data.type === "clarificationRequest") {
     if (!data.requestId || !Array.isArray(data.questions)) return;
+  } else if (data.type === "imageGenerationPending") {
+    // The generate-image skill tags its placeholder with a pendingId and the
+    // prompt so the result card can swap it out by uuid. The inline /img
+    // command sends no content - its empty placeholder is swept up by the
+    // !!msg.content filters when the next message lands.
+    return setChatHistory((prev) => [
+      ...prev.filter((msg) => !!msg.content),
+      {
+        type: "imageGenerationPending",
+        uuid: data.content?.pendingId || v4(),
+        content: data.content?.prompt || "",
+        role: "assistant",
+        sources: [],
+        closed: false,
+        error: null,
+        animate: false,
+        pending: true,
+        metrics: {},
+      },
+    ]);
   } else if (!handledEvents.includes(data.type) || !data.content) {
     return;
   }
 
   if (data.type === "reportStreamEvent") {
+    // Arrives before any reply, so it must not set the streaming flag below.
+    if (data.content.type === "promptChatId")
+      return setChatHistory((prev) =>
+        tagPromptChatId(prev, data.content.chatId)
+      );
+
     // Enable agent streaming for the next message so we can handle streaming or non-streaming responses
     // If we get this message we know the provider supports agentic streaming
     socket.supportsAgentStreaming = true;
@@ -251,6 +346,39 @@ export default function handleSocketResponse(socket, event, setChatHistory) {
     });
   }
 
+  // Images of a presentation's slides while it is built: one card per deck
+  // that gains a slide with each event. They live only in this session.
+  if (data.type === "pptxSlidePreview") {
+    const { deckId, index, image, done } = data.content;
+    return setChatHistory((prev) => {
+      const card = prev.find((msg) => msg.uuid === deckId);
+      // A deck that never sent a slide gets no card.
+      if (!card && !image) return prev;
+      const slides = [...(card?.content?.slides || [])];
+      if (
+        Number.isInteger(index) &&
+        typeof image === "string" &&
+        image.startsWith("data:image/")
+      )
+        slides[index] = image;
+      const next = {
+        type: "pptxSlidePreview",
+        uuid: deckId,
+        content: { slides, done: !!done || !!card?.content?.done },
+        role: "assistant",
+        sources: [],
+        closed: true,
+        error: null,
+        animate: false,
+        pending: false,
+        metrics: {},
+      };
+      return card
+        ? prev.map((msg) => (msg.uuid === deckId ? next : msg))
+        : [...prev.filter((msg) => !!msg.content), next];
+    });
+  }
+
   if (data.type === "fileDownloadCard") {
     return setChatHistory((prev) => {
       return [
@@ -266,6 +394,33 @@ export default function handleSocketResponse(socket, event, setChatHistory) {
           animate: false,
           pending: false,
           metrics: data.metrics || {},
+        },
+      ];
+    });
+  }
+
+  if (data.type === "imageGenerationCard") {
+    return setChatHistory((prev) => {
+      // Drops the placeholder card this result belongs to, if there was one.
+      const history = prev.filter(
+        (msg) => !!msg.content && msg.uuid !== data.content.pendingId
+      );
+      if (data.content.failed) return history;
+      return [
+        ...history,
+        {
+          uuid: v4(),
+          type: "textResponse",
+          content: data.content.text,
+          outputs: data.content.outputs || [],
+          chatId: data.content.chatId || null,
+          role: "assistant",
+          sources: [],
+          closed: true,
+          error: null,
+          animate: false,
+          pending: false,
+          metrics: {},
         },
       ];
     });
@@ -328,6 +483,26 @@ export default function handleSocketResponse(socket, event, setChatHistory) {
         },
       ];
     });
+  }
+
+  // Sent only when the user ends the session with an exit command - not on
+  // timeouts, aborts, or disconnects. Live only; it is never persisted.
+  if (data.type === "agentSessionExited") {
+    return setChatHistory((prev) => [
+      ...prev.filter((msg) => !!msg.content),
+      {
+        uuid: v4(),
+        type: "agentSessionExited",
+        content: data.content,
+        role: "assistant",
+        sources: [],
+        closed: true,
+        error: null,
+        animate: false,
+        pending: false,
+        metrics: {},
+      },
+    ]);
   }
 
   if (data.type === "toolApprovalRequest") {

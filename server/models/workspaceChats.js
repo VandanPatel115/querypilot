@@ -70,6 +70,7 @@ const WorkspaceChats = {
           user_id: null,
           api_session_id: String(apiSessionId),
           thread_id: null,
+          include: true,
         },
         ...(limit !== null ? { take: limit } : {}),
         ...(orderBy !== null ? { orderBy } : { orderBy: { id: "asc" } }),
@@ -116,6 +117,7 @@ const WorkspaceChats = {
           workspaceId,
           user_id: user?.id,
           thread_id: null, // this function is now only used for the default thread on workspaces
+          api_session_id: null, // API session chats also live on the default thread - a UI reset must not clear them
         },
         data: {
           include: false,
@@ -244,17 +246,27 @@ const WorkspaceChats = {
 
     try {
       const results = await this.where(clause, limit, orderBy, offset);
+      const workspaces = await Workspace.where({
+        id: { in: [...new Set(results.map((res) => res.workspaceId))] },
+      });
+      const users = await User.where({
+        id: {
+          in: [...new Set(results.map((res) => res.user_id))].filter(Boolean),
+        },
+      });
+      const workspaceById = new Map(workspaces.map((ws) => [ws.id, ws]));
+      const userById = new Map(users.map((user) => [user.id, user]));
 
       for (const res of results) {
-        const workspace = await Workspace.get({ id: res.workspaceId });
+        const workspace = workspaceById.get(res.workspaceId);
         res.workspace = workspace
           ? { name: workspace.name, slug: workspace.slug }
           : { name: "deleted workspace", slug: null };
 
-        const user = res.user_id ? await User.get({ id: res.user_id }) : null;
+        const user = userById.get(res.user_id);
         res.user = user
           ? { username: user.username }
-          : { username: res.api_session_id !== null ? "API" : "unknown user" };
+          : { username: res.api_session_id !== null ? "API" : null };
       }
 
       return results;
@@ -290,7 +302,43 @@ const WorkspaceChats = {
     try {
       await prisma.workspace_chats.update({
         where: { id },
-        data,
+        data: {
+          ...data,
+          lastUpdatedAt: new Date(),
+        },
+      });
+      return true;
+    } catch (error) {
+      console.error(error.message);
+      return false;
+    }
+  },
+
+  /**
+   * Records the cached TTS audio file on the chat's response. The response is
+   * read fresh so an edit made while the audio was generating is kept, and
+   * lastUpdatedAt is left alone since the message itself did not change.
+   * @param {number} id
+   * @param {{key: string, filename: string}} ttsAudio
+   * @returns {Promise<boolean>}
+   */
+  setTTSAudio: async function (id = null, ttsAudio = {}) {
+    try {
+      const chat = await prisma.workspace_chats.findUnique({
+        where: { id: Number(id) },
+      });
+      if (!chat) return false;
+      await prisma.workspace_chats.update({
+        where: { id: chat.id },
+        data: {
+          response: JSON.stringify({
+            ...JSON.parse(chat.response),
+            ttsAudio: {
+              key: String(ttsAudio.key),
+              filename: String(ttsAudio.filename),
+            },
+          }),
+        },
       });
       return true;
     } catch (error) {
@@ -326,17 +374,11 @@ const WorkspaceChats = {
   },
 
   bulkCreate: async function (chatsData) {
-    // TODO: Replace with createMany when we update prisma to latest version
-    // The version of prisma that we are currently using does not support createMany with SQLite
     try {
-      const createdChats = [];
-      for (const chatData of chatsData) {
-        const chat = await prisma.workspace_chats.create({
-          data: chatData,
-        });
-        createdChats.push(chat);
-      }
-      return { chats: createdChats, message: null };
+      const chats = await prisma.workspace_chats.createManyAndReturn({
+        data: chatsData,
+      });
+      return { chats, message: null };
     } catch (error) {
       console.error(error.message);
       return { chats: null, message: error.message };
@@ -364,7 +406,7 @@ const WorkspaceChats = {
         include: data.include,
       };
 
-      const { chat } = await prisma.workspace_chats.upsert({
+      const chat = await prisma.workspace_chats.upsert({
         where: {
           id: Number(chatId),
           user_id: data.user?.id || null,

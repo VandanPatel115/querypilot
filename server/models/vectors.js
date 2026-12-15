@@ -6,21 +6,18 @@ const DocumentVectors = {
     if (vectorRecords.length === 0) return;
 
     try {
+      // Insert in batches so very large documents (e.g. huge Excel files)
+      // do not exceed SQLite parameter limits in a single statement.
       const { toChunks } = require("../utils/helpers");
-      const batches = toChunks(vectorRecords, 500);
       let inserted = 0;
-
-      for (const batch of batches) {
-        const inserts = batch.map((record) =>
-          prisma.document_vectors.create({
-            data: {
-              docId: record.docId,
-              vectorId: record.vectorId,
-            },
-          })
-        );
-        await prisma.$transaction(inserts);
-        inserted += inserts.length;
+      for (const batch of toChunks(vectorRecords, 500)) {
+        const { count } = await prisma.document_vectors.createMany({
+          data: batch.map((record) => ({
+            docId: record.docId,
+            vectorId: record.vectorId,
+          })),
+        });
+        inserted += count;
       }
       return { documentsInserted: inserted };
     } catch (error) {

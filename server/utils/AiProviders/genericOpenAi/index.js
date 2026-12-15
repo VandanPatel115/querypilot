@@ -1,4 +1,5 @@
 const { NativeEmbedder } = require("../../EmbeddingEngines/native");
+const { isAbortError } = require("../../helpers/abortSignals");
 const {
   LLMPerformanceMonitor,
 } = require("../../helpers/chat/LLMPerformanceMonitor");
@@ -6,10 +7,19 @@ const {
   formatChatHistory,
   writeResponseChunk,
   clientAbortedHandler,
+  extractReasoningContent,
+  mergeTrailingUsageChunk,
 } = require("../../helpers/chat/responses");
 const { v4: uuidv4 } = require("uuid");
 const { toValidNumber } = require("../../http");
 const { getAnythingLLMUserAgent } = require("../../../endpoints/utils");
+const { attachmentToContentBlock } = require("../../helpers/attachments");
+const {
+  maxTokensParam,
+  temperatureParam,
+} = require("../../agents/aibitat/providers/helpers/tooled.js");
+const { reasoningParams } = require("../../helpers/reasoningEffort");
+const { catalogReasoningOptions } = require("./modelCatalog");
 
 class GenericOpenAiLLM {
   constructor(embedder = null, modelPreference = null) {
@@ -43,7 +53,6 @@ class GenericOpenAiLLM {
     };
 
     this.embedder = embedder ?? new NativeEmbedder();
-    this.defaultTemp = 0.7;
     this.log(`Inference API: ${this.basePath} Model: ${this.model}`);
   }
 
@@ -56,6 +65,16 @@ class GenericOpenAiLLM {
    * Format: "Header-Name:value,Another-Header:value2"
    * @returns {Object} Object with header key-value pairs
    */
+  /**
+   * Request field name for the output token budget. Defaults to `max_tokens`;
+   * set GENERIC_OPEN_AI_MODEL_MAX_TOKEN_KEY for backends that expect a
+   * different field (eg: `max_completion_tokens`).
+   * @returns {string}
+   */
+  static maxTokensKey() {
+    return process.env.GENERIC_OPEN_AI_MODEL_MAX_TOKEN_KEY || "max_tokens";
+  }
+
   static parseCustomHeaders() {
     const customHeadersEnv = process.env.GENERIC_OPEN_AI_CUSTOM_HEADERS;
     if (!customHeadersEnv) return {};
@@ -139,13 +158,9 @@ class GenericOpenAiLLM {
 
     const content = [{ type: "text", text: userPrompt }];
     for (let attachment of attachments) {
-      content.push({
-        type: "image_url",
-        image_url: {
-          url: attachment.contentString,
-          detail: "high",
-        },
-      });
+      content.push(
+        attachmentToContentBlock(attachment, { imageDetail: "high" })
+      );
     }
     return content.flat();
   }
@@ -200,11 +215,9 @@ class GenericOpenAiLLM {
    */
   #parseReasoningFromResponse({ message }) {
     let textResponse = message?.content;
-    if (
-      !!message?.reasoning_content &&
-      message.reasoning_content.trim().length > 0
-    )
-      textResponse = `<think>${message.reasoning_content}</think>${textResponse}`;
+    const reasoning = extractReasoningContent(message);
+    if (reasoning && reasoning.trim().length > 0)
+      textResponse = `<think>${reasoning}</think>${textResponse}`;
     return textResponse;
   }
 
@@ -224,14 +237,18 @@ class GenericOpenAiLLM {
     };
   }
 
-  async getChatCompletion(messages = null, { temperature = 0.7 }) {
+  async getChatCompletion(
+    messages = null,
+    { temperature = this.temperature, reasoningEffort = null } = {}
+  ) {
     const result = await LLMPerformanceMonitor.measureAsyncFunction(
       this.openai.chat.completions
         .create({
           model: this.model,
           messages,
-          temperature,
-          max_tokens: this.maxTokens,
+          ...temperatureParam(temperature),
+          ...maxTokensParam(this.maxTokens, GenericOpenAiLLM.maxTokensKey()),
+          ...reasoningParams("generic-openai", reasoningEffort),
         })
         .catch((e) => {
           throw new Error(e.message);
@@ -264,14 +281,18 @@ class GenericOpenAiLLM {
     };
   }
 
-  async streamGetChatCompletion(messages = null, { temperature = 0.7 }) {
+  async streamGetChatCompletion(
+    messages = null,
+    { temperature = this.temperature, reasoningEffort = null } = {}
+  ) {
     const measuredStreamRequest = await LLMPerformanceMonitor.measureStream({
       func: this.openai.chat.completions.create({
         model: this.model,
         stream: true,
         messages,
-        temperature,
-        max_tokens: this.maxTokens,
+        ...temperatureParam(temperature),
+        ...maxTokensParam(this.maxTokens, GenericOpenAiLLM.maxTokensKey()),
+        ...reasoningParams("generic-openai", reasoningEffort),
         ...this.#includeStreamOptionsUsage(),
       }),
       messages,
@@ -307,10 +328,13 @@ class GenericOpenAiLLM {
       response.on("close", handleAbort);
 
       try {
-        for await (const chunk of stream) {
+        const chunks = this.#includeStreamOptionsUsage().stream_options
+          ? mergeTrailingUsageChunk(stream)
+          : stream;
+        for await (const chunk of chunks) {
           const message = chunk?.choices?.[0];
           const token = message?.delta?.content;
-          const reasoningToken = message?.delta?.reasoning_content;
+          const reasoningToken = extractReasoningContent(message?.delta);
 
           if (
             chunk.hasOwnProperty("usage") && // exists
@@ -329,6 +353,7 @@ class GenericOpenAiLLM {
 
           // Reasoning models will always return the reasoning text before the token text.
           if (reasoningToken) {
+            if (!hasUsageMetrics) usage.completion_tokens++;
             // If the reasoning text is empty (''), we need to initialize it
             // and send the first chunk of reasoning text.
             if (reasoningText.length === 0) {
@@ -406,6 +431,12 @@ class GenericOpenAiLLM {
           }
         }
       } catch (e) {
+        // Cancelling the upstream request rejects the iterator - that is the
+        // client leaving, not a failure, so it is not reported as an error.
+        if (isAbortError(e)) {
+          stream?.endMeasurement(usage);
+          return clientAbortedHandler(resolve, fullText);
+        }
         console.log(`\x1b[43m\x1b[34m[STREAMING ERROR]\x1b[0m ${e.message}`);
         writeResponseChunk(response, {
           uuid,
@@ -452,13 +483,25 @@ class GenericOpenAiLLM {
 
   /**
    * Returns the capabilities of the model.
-   * @returns {Promise<{tools: 'unknown' | boolean, reasoning: 'unknown' | boolean, imageGeneration: 'unknown' | boolean, vision: 'unknown' | boolean}>}
+   * @returns {Promise<{tools: 'unknown' | boolean, reasoning: 'unknown' | boolean, reasoningOptions: string[], imageGeneration: 'unknown' | boolean, vision: 'unknown' | boolean}>}
    */
   async getModelCapabilities() {
     try {
+      const { ok, reasoningOptions } = await catalogReasoningOptions(
+        this.openai,
+        this.model
+      );
+      // "unknown" keeps a failed catalog read out of the shared capability
+      // cache, so fixing the key or starting the backend takes effect at once.
+      let reasoning = "unknown";
+      if (ok)
+        reasoning =
+          this.#supportsCapabilityFromENV("reasoning") ||
+          reasoningOptions.length > 0;
       return {
         tools: this.#supportsCapabilityFromENV("tools"),
-        reasoning: this.#supportsCapabilityFromENV("reasoning"),
+        reasoning,
+        reasoningOptions,
         imageGeneration: this.#supportsCapabilityFromENV("imageGeneration"),
         vision: this.#supportsCapabilityFromENV("vision"),
       };
@@ -467,6 +510,7 @@ class GenericOpenAiLLM {
       return {
         tools: "unknown",
         reasoning: "unknown",
+        reasoningOptions: [],
         imageGeneration: "unknown",
         vision: "unknown",
       };

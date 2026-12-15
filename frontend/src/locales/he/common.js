@@ -51,6 +51,7 @@ const TRANSLATIONS = {
     "workspaces-name": "שם סביבת העבודה",
     selection: "בחירת מודל",
     saving: "שומר...",
+    saved: "נשמר",
     save: "שמור שינויים",
     previous: "עמוד קודם",
     next: "עמוד הבא",
@@ -65,6 +66,7 @@ const TRANSLATIONS = {
     stopped: "עצר",
     loading: "טעינה",
     refresh: "רענן",
+    noResults: "לא נמצאו תוצאות",
   },
   settings: {
     title: "הגדרות מופע",
@@ -108,6 +110,8 @@ const TRANSLATIONS = {
     },
     "scheduled-jobs": "משימות מתוכננות",
     "model-router": "מודל של נתב",
+    "image-generation": "יצירת תמונות",
+    roles: "תפקידים",
   },
   login: {
     "multi-user": {
@@ -134,6 +138,35 @@ const TRANSLATIONS = {
       uploadDocument: "העלה מסמך",
     },
     greeting: "במה אוכל לעזור לך היום?",
+    greetings: {
+      anytime: {
+        working_on: "על מה אנחנו עובדים?",
+        on_your_mind: "מה עובר לך בראש?",
+        where_to_start: "מאיפה נתחיל?",
+        ready: "מוכן כשאתה מוכן.",
+        think_it_through: "בוא נחשוב על זה לעומק.",
+      },
+      morning: {
+        good_morning: "בוקר טוב",
+        first_today: "בוקר טוב. מה הדבר הראשון היום?",
+        fresh_start: "התחלה חדשה. מאיפה מתחילים?",
+      },
+      afternoon: {
+        good_afternoon: "צהריים טובים",
+        tackling: "צהריים טובים. במה נטפל?",
+        next_on_list: "מה הבא ברשימה?",
+        keep_moving: "בוא נמשיך להתקדם.",
+      },
+      evening: {
+        good_evening: "ערב טוב",
+        finish_strong: "ערב טוב. בוא נסיים חזק.",
+      },
+      night: {
+        midnight_oil: "עובדים עד מאוחר?",
+        late_one: "לילה ארוך? בוא נחשוב על זה לעומק.",
+        still_up: "עדיין ער? מוכן כשאתה מוכן.",
+      },
+    },
   },
   "new-workspace": {
     title: "סביבת עבודה חדשה",
@@ -239,7 +272,27 @@ const TRANSLATIONS = {
       title: "טמפרטורת LLM",
       "desc-end":
         "ככל שהמספר גבוה יותר, כך התגובה יצירתית יותר. עבור מודלים מסוימים, הדבר עלול להוביל לתגובות לא קוהרנטיות כאשר הערך גבוה מדי.",
+      placeholder: "ברירת המחדל של הספק",
     },
+    reasoning_effort: {
+      title: "מאמץ חשיבה",
+      default: "ברירת המחדל של הספק",
+      cannot_disable: "מודל זה אינו יכול לכבות את החשיבה.",
+      levels: {
+        off: "כבוי",
+        on: "פעיל",
+        minimal: "מינימלי",
+        low: "נמוך",
+        medium: "בינוני",
+        high: "גבוה",
+        xhigh: "גבוה מאוד",
+        max: "מקסימלי",
+      },
+    },
+    token_limit_reached:
+      "התגובה הגיעה למגבלת מספר הטוקנים המקסימלי. הגדילו את מספר הטוקנים המקסימלי שהמודל יכול להפיק, כדי לאפשר תגובות ארוכות יותר.",
+    no_response: "המודל לא הצליח להגיב.",
+    agent_session_exited: "סיימת את הסשן עם הסוכן.",
   },
   "vector-workspace": {
     identifier: "מזהה מסד נתונים וקטורי",
@@ -316,8 +369,6 @@ const TRANSLATIONS = {
         description:
           "אפשרו לסוכן שלכם לנצל את SQL כדי לענות על שאלותיכם, על ידי חיבור למספר ספקי מסדי נתונים של SQL.",
       },
-      default_skill:
-        "כברירת מחדל, הכישורים הזה מופעל, אך ניתן להשבית אותו אם אינכם רוצים שהוא יהיה זמין עבור הסוכן.",
       filesystem: {
         title: "גישה למערכת הקבצים",
         description:
@@ -697,6 +748,13 @@ const TRANSLATIONS = {
         description:
           'אפשר לסוכן ליצור משימות קבועות לפי לוח זמנים, המתבססות על שיחות (לדוגמה: "כל יום במהלך השבוע בשעה 9 בבוקר, סכם עבורי את תיבת הדואר שלי ושלוח לי מיילים"). אפשר להשתמש בתכונה זו רק במצב של משתמש אחד.',
       },
+      generateImage: {
+        title: "יצירת תמונות",
+        description:
+          "אפשר לסוכן ליצור תמונות מתוך השיחה, או לערוך תמונות המצורפות לשיחה, תוך שימוש בספק יצירת התמונות שהגדרת.",
+        noProvider:
+          "לא הוגדר ספק ליצירת תמונות, ולכן מיומנות זו תיכשל כאשר הסוכן ישתמש בה. <a>הגדירו ספק</a> תחילה.",
+      },
     },
     mcp: {
       title: "שרתי MCP",
@@ -769,6 +827,12 @@ const TRANSLATIONS = {
     branding: {
       title: "מיתוג והתאמה אישית (Whitelabeling)",
       description: "התאם אישית את מופע ה-AnythingLLM שלך עם מיתוג מותאם אישית.",
+      tabs: {
+        identity: "זהות",
+        colors: "צבעים",
+        sidebar: "סרגל צד",
+        browser: "דפדפן",
+      },
     },
     chat: {
       title: "צ'אט",
@@ -843,6 +907,39 @@ const TRANSLATIONS = {
         description:
           "הצגת תגובות HTML בתגובות של עוזר.\nזה יכול להוביל לאיכות תגובה גבוהה בהרבה, אך גם עלול לגרום לסיכונים פוטנציאליים של אבטחה.",
       },
+      "disable-auto-scroll": {
+        title: "השבת גלילה אוטומטית",
+        description:
+          "כבה את הקיפול האוטומטי לסוף החלון כאשר מתקבלות הודעות חדשות.",
+      },
+      palette: {
+        title: "ערכת צבעים",
+        description: "בחר/י פלטת צבעים. זה חל על שני מצבי התצוגה: בהיר וכהה.",
+        enforced: "מנהל המערכת הגדיר את ערכת הצבעים עבור מופע זה.",
+        "default-badge": "ברירת מחדל",
+      },
+      "instance-palettes": {
+        title: "ערכות צבעים",
+        description:
+          "לחצו על ערכת צבעים כדי להגדיר אותה כברירת המחדל לכל המשתמשים במופע זה. ערכות צבעים מותאמות אישית כוללות צבע ראשי, שצובע את הרקע, סרגל הצד והתוכן, וצבע הדגשה עבור כפתורים וקישורים.",
+        new: "ערכת צבעים חדשה",
+        edit: "עריכת ערכת הצבעים",
+        delete: "מחיקת ערכת הצבעים",
+        name: "שם ערכת הצבעים",
+        "name-required": "תנו שם לערכת הצבעים.",
+        colors: {
+          main: "צבע ראשי",
+          accent: "צבע הדגשה",
+        },
+        "preview-note":
+          'השינויים מוצגים בתצוגה מקדימה בכל האפליקציה ונשמרים כשלוחצים על "סיום".',
+        done: "סיום",
+        cancel: "בטל",
+        enforce: "אכיפת ערכת הצבעים המוגדרת כברירת מחדל",
+        "enforce-description":
+          "כל המשתמשים במופע זה משתמשים בערכת הצבעים המוגדרת כברירת מחדל ואינם יכולים לשנות אותה.",
+        "save-failed": "שמירת ערכות הצבעים נכשלה: {{error}}",
+      },
     },
   },
   api: {
@@ -868,6 +965,34 @@ const TRANSLATIONS = {
         placeholder: "אינטגרציית ייצור",
         helper: "אופציונלי. השתמש בשם ברור כדי שתוכל לזהות את המפתח הזה בהמשך.",
       },
+      editTitle: "עריכת הרשאות מפתח ה-API",
+      save: "שמירה",
+      scope: {
+        label: "הרשאות",
+        helper: {
+          full: "יכול לגשת לכל דבר במופע הזה ולנהל אותו.",
+          chat: "צ'אט עם סביבות עבודה ובשרשורים, פתיחת שרשורים חדשים וקריאת היסטוריית הצ'אט.",
+          workspace:
+            "עדכון או מחיקה של סביבות עבודה, המסמכים המוטמעים בהן והשרשורים שלהן. לצ'אט נדרשת ההרשאה \"צ'אט\".",
+          documents:
+            "העלאה, קריאה וארגון של מסמכים במאגר המסמכים המשותף. מפתח שמוגבל לסביבות עבודה מסוימות יכול להעלות רק אליהן.",
+          openai:
+            "שימוש בנקודות הקצה התואמות ל-OpenAI, כולל ‏Chat completions בסביבות העבודה של המפתח.",
+          embeds: "ניהול הטמעות צ'אט וקריאת השיחות שלהן.",
+          mcp: 'הצגה, הפעלה, עצירה והסרה של שרתי MCP, והפעלה או כיבוי של הכלים שלהם. הוספה או עריכה של שרת דורשת "גישה מלאה".',
+          users:
+            "ניהול משתמשים, הזמנות וחברות בסביבות עבודה. לא ניתן ליצור או לשנות מנהלים.",
+          sso: "הנפקת אסימוני התחברות שמתחברים בתור כל משתמש, כולל מנהלים. יש להתייחס למפתח הזה כמו למפתח עם גישה מלאה.",
+        },
+      },
+      workspaces: {
+        label: "הגבלה לסביבות עבודה מסוימות",
+        placeholder: "בחירת סביבות עבודה",
+        empty: "לא נמצאו סביבות עבודה",
+        helper: "ללא הגבלה, הרשאות המפתח חלות על כל סביבות העבודה.",
+        instanceWide:
+          "ההרשאות הבאות פועלות על המופע כולו ואינן מוגבלות לסביבות העבודה שנבחרו: {{scopes}}",
+      },
     },
     row: {
       copy: "העתק מפתח API",
@@ -875,12 +1000,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "האם אתה בטוח שברצונך להשבית את מפתח ה-API הזה?\nלאחר מכן לא יהיה ניתן להשתמש בו יותר.\n\nלא ניתן לבטל פעולה זו.",
+      edit: "עריכת הרשאות",
+      noScopes: "אין הרשאות",
+      noWorkspaces: "אין סביבות עבודה",
     },
     table: {
       name: "שם",
       key: "מפתח API",
       by: "נוצר על ידי",
       created: "נוצר",
+      scope: "הרשאות",
+    },
+    scopes: {
+      full: "גישה מלאה",
+      chat: "צ'אט",
+      workspace: "סביבות עבודה",
+      documents: "מסמכים",
+      openai: "תואם OpenAI",
+      embeds: "הטמעות צ'אט",
+      mcp: "שרתי MCP",
+      users: "משתמשים",
+      sso: "SSO",
     },
   },
   llm: {
@@ -897,6 +1037,11 @@ const TRANSLATIONS = {
         model_type: "סוג מודל",
         default: "ברירת מחדל",
         reasoning: "היגיון",
+        agent_api: "API של הסוכן",
+        agent_api_tooltip:
+          "ה-API שמשמש לקריאות הסוכן. השאירו Chat Completions אלא אם הפריסה שלכם דורשת את Responses API (למשל GPT-6 עם כלים). לא כל מודל או אזור תומכים ב-Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           'אם השימוש שלך כולל מודל הסקה (o1, o1-mini, o3-mini וכו\'), הגדר זאת ל"הסקה". אחרת, בקשות השיחה שלך עלולות להיכשל.',
       },
@@ -971,6 +1116,7 @@ const TRANSLATIONS = {
       message: "הודעה",
       response: "תגובה",
       at: "נשלח ב",
+      feedback: "משוב",
     },
   },
   event: {
@@ -1114,10 +1260,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "מסמכים",
       "data-connectors": "מחברי נתונים",
-      "desktop-only":
-        "עריכת הגדרות אלה זמינה רק במחשב שולחני. אנא גש לדף זה משולחן העבודה שלך כדי להמשיך.",
-      dismiss: "התעלם",
-      editing: "עורך",
     },
     directory: {
       "my-documents": "המסמכים שלי",
@@ -1137,6 +1279,25 @@ const TRANSLATIONS = {
       save_embed: "שמור והטמע",
       "total-documents_one": "{{count}} מסמך",
       "total-documents_other": "מסמכים {{count}}",
+      "search-results_one": "{{count}} תוצאה",
+      "search-results_other": "תוצאות {{count}}",
+      "in-workspace": "בסביבת העבודה",
+      "upload-files": "העלה קבצים",
+      "add-link": "הוסף קישור",
+      "selected-count_one": "{{count}} נבחר",
+      "selected-count_other": "{{count}} נבחר",
+      "move-to-folder": "העבר לקובץ",
+      "ready-to-embed_one": "הקובץ {{count}} מוכן לשילוב",
+      "ready-to-embed_other": "קבצי {{count}} מוכנים לשילוב",
+      "add-to-queue": "הוסף לרשימת ההמתנה",
+      staged: "מוכן לשילוב",
+      pinned: "מוצב",
+      watching: "צפייה",
+      pin: "הוסף לעבודה",
+      unpin: "הסר מהסביבה העובדת",
+      watch: "שימו לב לשינויים",
+      unwatch: "הפסיקו לחפש שינויים",
+      "remove-from-workspace": "להסירו מהעבודה",
     },
     upload: {
       "processor-offline": "מעבד המסמכים אינו זמין",
@@ -1173,8 +1334,54 @@ const TRANSLATIONS = {
       watch_explained_block3_end: " של המנהל.",
       accept: "אוקיי, הבנתי",
     },
+    gitea: {
+      name: "מאגר ג'יטה",
+      description:
+        "ייבוא שלמא מלא, בין אם הוא ציבורי או פרטי, מכל סביבת Gitea, באמצעות לחיצה אחת בלבד.",
+      URL: "כתובת URL של מאגר ג'יטה",
+      URL_explained:
+        "כתובת ה-URL של המאגר שברצונכם לאסוף בשרת ה-Gitea שלכם – נתמכות גם גרסאות מאוחזות באופן עצמי.",
+      token: "טוקן גיטה",
+      optional: "אופציונלי",
+      token_explained:
+        "סיסמה נדרשת כדי לגשת למאגרים פרטיים או למאגרים במערכות הדורשות אימות.",
+      token_explained_start: "ללא",
+      token_explained_link1: "מפתח גישה",
+      token_explained_end:
+        "ניתן לאסוף רק מאגרים שהאינסטנס של Gitea שלך חושף לציבור.",
+      ignores: "הקובץ מתעלם",
+      git_ignore:
+        "רשימה בפורמט של `.gitignore` כדי להתעלם ממסוימים מהקבצים במהלך איסוף. לחץ על Enter אחרי כל פריט שברצונך לשמור.",
+      task_explained:
+        "לאחר השלמת העיבוד, כל הקבצים יהיו זמינים לשילוב בסביבות עבודה דרך בחירת המסמכים.",
+      branch: "הענף ממנו ברצונך לאסוף קבצים.",
+      branch_loading: "– טעינת הסניפים הזמינים –",
+      branch_explained: "הענף ממנו ברצונך לאסוף קבצים.",
+      token_information:
+        "ללא מילוי של <b>מזהה גישה ל-Gitea</b>, חיבור הנתונים הזה יהיה מסוגל לאסוף קבצים רק ממאגרי קוד שניתן לגשת אליהם באופן <b>ציבורי</b> בתוך המופע של Gitea שלך.",
+    },
   },
   chat_window: {
+    preset_compact_description: "סכם שיחה זו כדי לפנות מקום בחלון ההקשר שלה",
+    compaction: {
+      compact_chat: "סכם את השיחה כדי לפנות מקום",
+      summarized: "השיחה סוכמה",
+      tokens: "~{{tokens}} טוקנים",
+      summarizing: "מסכם את השיחה...",
+      summarizing_step: "מסכם את השיחה ({{step}} מתוך {{steps}})...",
+      title: "סיכום השיחה",
+      description:
+        "ההודעות שמעל נקודה זו עדיין מוצגות, אך המודל מקבל את הסיכום הזה במקומן.",
+      chats_summarized: "הודעות שסוכמו",
+      tokens_saved: "טוקנים שנחסכו",
+      before: "לפני",
+      after: "אחרי",
+      stopped: "הסיכום הופסק. השיחה לא שונתה.",
+      failed: "לא ניתן היה לסכם את השיחה.",
+    },
+    loading_chat_history: "טוען היסטוריית צ'אט...",
+    loading_chat_recalling: "משחזר את השיחה שלנו...",
+    loading_chat_remembering: "נזכר במה שדיברנו עליו...",
     attachments_processing: "קבצים מצורפים בעיבוד. אנא המתן...",
     send_message: "שלח הודעה",
     attach_file: "צרף קובץ לצ'אט זה",
@@ -1261,6 +1468,34 @@ const TRANSLATIONS = {
       batch_submit_all: "יש לשלוח את כל",
       batch_next: "הבא",
       answer_skipped: "[המשתמש עבר לשלב הבא]",
+      email: {
+        send_title: "שליחת אימייל",
+        reply_title: "שליחת תשובה",
+        draft_title: "יצירת טיוטה",
+        draft_reply_title: "יצירת טיוטת תשובה",
+        update_draft_title: "עדכון טיוטה",
+        send_draft_title: "שליחת טיוטה",
+        via_provider: "דרך {{provider}}",
+        to: "אל:",
+        subject: "נושא:",
+        add_recipient: "הוספת נמען",
+        remove_recipient: "הסרת {{email}}",
+        edit: "עריכה",
+        done: "סיום",
+        deny: "דחייה",
+        sent_to: "אל {{recipients}}",
+        sent: "נשלח",
+        saved_to: "הטיוטה נשמרה · אל {{recipients}}",
+        saved: "הטיוטה נשמרה",
+        attachment_one: "קבצים מצורפים: {{count}}",
+        attachment_other: "קבצים מצורפים: {{count}}",
+        not_sent_denied: "לא נשלח · הסוכן התבקש לעצור",
+        not_sent_timeout: "לא נשלח · לא התקבלה תגובה בזמן",
+        not_saved_denied: "לא נשמר · הסוכן התבקש לעצור",
+        not_saved_timeout: "לא נשמר · לא התקבלה תגובה בזמן",
+        show_preview: "הצגת האימייל",
+        hide_preview: "הסתרת האימייל",
+      },
     },
     custom_skills: "כישורים מותאמים אישית",
     agent_flows: "זרימת סוכנים",
@@ -1310,6 +1545,34 @@ const TRANSLATIONS = {
     stt_transcription_failed: "לא הצליח הטרנסקריפציה: {{error}}",
     export: "ייצוא צ'אט כ...",
     exporting: "ייצוא...",
+    preset_img_description: "יצירת תמונה על סמך הנחיה טקסטואלית",
+    generating_response: "יצירת תגובה",
+    response_failed: "לא ניתן להגיב למסר.",
+    response_failed_reason: "סיבה: {{reason}}",
+    thought_in_progress: "המערכת חושבת…",
+    thoughts: "מחשבות",
+    leave_generating: {
+      title: "האם הפסקת לייצר תגובה?",
+      description:
+        "אתם עומדים לצאת מהצ'אט הזה, וזה יגרום למודל להפסיק ליצור את התשובה, ואי אפשר יהיה לשחזר אותה.",
+      cancel: "ביטול",
+      confirm: "המשך",
+    },
+    context_window: {
+      title: "חלון ההקשר",
+      usage: "{{used}} / {{window}} טוקנים",
+      estimates: "מספר הטוקנים הוא הערכה.",
+      parts: {
+        system: "הנחיית מערכת",
+        tools: "הגדרות כלים",
+        chat: "הודעות צ'אט",
+        files: "קבצים ומסמכים",
+        other: "אחר (תוצאות כלים וחיפוש, זיכרונות)",
+      },
+      attached_files: "קבצים מצורפים ({{count}})",
+      tokens: "{{tokens}} טוקנים",
+      no_files: "אין קבצים מצורפים",
+    },
   },
   profile_settings: {
     edit_account: "ערוך חשבון",
@@ -1739,7 +2002,7 @@ const TRANSLATIONS = {
       "calculated-no-conditions":
         "ללא תנאים – מסל הגעה ל<route>{{route}}</route>",
       "calculated-single-condition":
-        "אם <prop> נמצא במיקום {{property}} וגם </prop> נמצא במיקום {{comparator}} וגם <val> נמצא במיקום {{value}} אז, יש להעביר את המסלול ל-<route> במיקום {{route}}",
+        'אם <prop>{{property}}</prop> {{comparator}} <val>"{{value}}"</val>, יש לנתב אל <route>{{route}}</route>',
       "calculated-multi-condition":
         "אם {{quantifier}} של <cond> נמצא ב{{conditions}} של </cond>, אז יש לכוון את המסלול ל<route> של {{route}} של </route>",
       "comparator-contains": "כולל",
@@ -1847,9 +2110,195 @@ const TRANSLATIONS = {
     chat: {
       "select-router-error": "בחר/י נתב",
       "invalid-model": "בחירת מודל לא תקינה",
-      "routed-to": "מופנה ל-{{model}} בתוך <route>",
+      "routed-to": "נשלח אל <route>{{model}}</route>",
       "routed-to-rule":
         "נשלח דרך <route>{{model}}</route> באמצעות <rule>{{ruleTitle}}</rule>",
+    },
+  },
+  imageGeneration: {
+    title: "העדפה לגבי יצירת תמונות",
+    description: "הגדר את הספק המשמש ליצירת תמונות באמצעות הפקודה `/img`.",
+    provider: "ספק יצירת תמונות",
+    card: {
+      "failed-to-load": "לא ניתן היה לטעון תמונה.",
+      "alt-text": "תמונה שנוצרה באופן אוטומטי",
+      edit: "ערוך",
+      download: "הורדה",
+    },
+    pending: {
+      heading: "יצירת התמונה שלכם...",
+      description: "זה עשוי לקחת קצת זמן. הוא יופיע כאן ברגע שהוא מוכן.",
+      aborted: "יצירת התמונה בוטלה.",
+    },
+  },
+  roles: {
+    title: "תפקידים",
+    description:
+      "לכל משתמש יש תפקיד אחד. לא ניתן לשנות תפקידים מובנים. תפקיד מותאם אישית יכול לשוחח בסביבות העבודה שאליהן נוספו המשתמשים שלו, וכן בהרשאות שתבחרו. רק מנהלי מערכת יכולים לנהל תפקידים. מחיקת תפקיד מותאם אישית מעבירה את משתמשיו בחזרה לתפקיד משתמש רגיל.",
+    "new-role": "תפקיד חדש",
+    table: {
+      role: "תפקיד",
+      permissions: "הרשאות",
+      users: "משתמשים",
+    },
+    "built-in": "מובנה",
+    "chat-only": "צ'אט בלבד.",
+    edit: "עריכה",
+    delete: "מחיקה",
+    "delete-confirm": "האם אתה בטוח שברצונך למחוק את התפקיד {{role}}?",
+    "delete-users-note":
+      "משתמשים עם תפקיד זה: {{count}}. הם יהפכו למשתמשים רגילים.",
+    "delete-irreversible": "לא ניתן לבטל פעולה זו.",
+    deleted: "התפקיד נמחק.",
+    builtin: {
+      admin: {
+        label: "מנהל מערכת",
+        summary: "יכול לראות ולבצע הכול במערכת.",
+      },
+      manager: {
+        label: "מנהל",
+        summary:
+          "מחזיק בכל ההרשאות של סביבות עבודה ומשתמשים. לא יכול לשנות חיבורי LLM, vectorDB, embedding או חיבורים אחרים.",
+      },
+      default: {
+        label: "משתמש רגיל",
+        summary:
+          "יכול רק לשלוח צ'אטים, עם קבצים מצורפים, בסביבות העבודה שאליהן נוסף.",
+      },
+    },
+    modal: {
+      "create-title": "יצירת תפקיד",
+      "edit-title": "עריכת התפקיד {{role}}",
+      name: "שם התפקיד",
+      "name-placeholder": "מעלה מסמכים",
+      permissions: "הרשאות",
+      "permissions-hint":
+        "משתמשים עם תפקיד זה יכולים תמיד לשוחח בסביבות העבודה שאליהן הם נוספו. בחרו מה הם יכולים לעשות נוסף על כך.",
+      error: "שגיאה: {{error}}",
+      cancel: "ביטול",
+      save: "שמירת התפקיד",
+      create: "יצירת תפקיד",
+    },
+    hint: {
+      title: "הרשאות",
+      chat: "יכול לשלוח צ'אטים בסביבות העבודה שאליהן נוסף.",
+      "no-providers":
+        "לא יכול לשנות חיבורי LLM, vectorDB, embedding או חיבורים אחרים.",
+    },
+    groups: {
+      workspace: {
+        title: "סביבות עבודה ומשתמשים",
+        description: "למנהל יש את כל אלה. משתמש רגיל מצרף קבצים רק לצ'אטים.",
+      },
+      system: {
+        title: "ניהול מערכת",
+        description:
+          "כברירת מחדל, רק מנהלי מערכת מחזיקים בהרשאות אלה. יש להעניק אותן בזהירות.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "גישה לכל סביבות העבודה",
+        description:
+          "פתיחת כל סביבת עבודה בלי להיות מתווסף אליה. בלי זה, התפקיד מגיע רק לסביבות העבודה שהמשתמש חבר בהן, וההרשאות האחרות לסביבות עבודה חלות רק שם.",
+      },
+      workspacesCreate: {
+        title: "יצירת סביבות עבודה",
+        description: "יצירת סביבות עבודה חדשות. היוצר הופך לחבר בהן.",
+      },
+      workspacesManage: {
+        title: "ניהול הגדרות סביבת העבודה",
+        description:
+          "שינוי ההגדרות וההנחיה של סביבת עבודה, איפוס מסד הנתונים הווקטורי שלה או מחיקתה.",
+      },
+      workspacesMembers: {
+        title: "ניהול חברי סביבת עבודה",
+        description: "בחירת המשתמשים ששייכים לסביבת עבודה.",
+      },
+      documentsAttach: {
+        title: "צירוף קבצים לצ'אטים",
+        description:
+          "צירוף קבצים ותמונות לצ'אט. הם נקראים רק עבור הצ'אט הזה ואינם מתווספים למסמכים של סביבת העבודה. למשתמשים רגילים יש הרשאה זו.",
+      },
+      documentsManage: {
+        title: "ניהול מסמכי סביבת העבודה",
+        description:
+          "העלאה והטמעה של מסמכים לבסיס הידע של סביבת עבודה, הסרתם ושימוש במחברי נתונים. ספריית המסמכים משותפת, ולכן תפקיד זה רואה כל מסמך שהועלה במופע.",
+      },
+      usersManage: {
+        title: "ניהול משתמשים",
+        description:
+          "יצירה, עריכה, השעיה ומחיקה של משתמשים. ניתן להעניק רק תפקידים שאינם מכילים הרשאות יותר מאלה של התפקיד עצמו, ואין לגעת במנהל מערכת.",
+      },
+      invitesManage: {
+        title: "ניהול הזמנות",
+        description: "יצירה והשבתה של קישורי הזמנה.",
+      },
+      chatsViewAll: {
+        title: "צפייה בכל הצ'אטים",
+        description: "צפייה, ייצוא ומחיקה של הצ'אטים של כל המשתמשים.",
+      },
+      customizationManage: {
+        title: "התאמה אישית של המופע",
+        description:
+          "שינוי שם המופע, הלוגו, קישורי הכותרת התחתונה והגדרות מראה אחרות.",
+      },
+      browserExtensionManage: {
+        title: "שימוש בתוסף הדפדפן",
+        description: "יצירה ושימוש במפתחות API של תוסף הדפדפן.",
+      },
+      localModelsManage: {
+        title: "ניהול מודלים מובנים",
+        description:
+          "הורדה והסרה של מודלים עבור מנוע ה-LLM המובנה, כאשר הוא מופעל.",
+      },
+      aiProvidersManage: {
+        title: "ניהול ספקי בינה מלאכותית",
+        description:
+          "שינוי הגדרות של LLM, מסד נתונים וקטורי, מטמיע, פיצול טקסט, יצירת תמונות, קול ותמלול, וכן נתבי מודלים.",
+        warning:
+          "זה קובע לאן נשלחים כל הצ'אטים והמסמכים במופע, וחושף את הגדרות הספקים.",
+      },
+      defaultSystemPromptManage: {
+        title: "ניהול הנחיית המערכת ברירת המחדל",
+        description: "שינוי הנחיית המערכת שבה מתחילות סביבות עבודה חדשות.",
+      },
+      promptVariablesManage: {
+        title: "ניהול משתני הנחיית מערכת",
+        description: "יצירה, עריכה ומחיקה של משתני הנחיית מערכת.",
+      },
+      agentSkillsManage: {
+        title: "ניהול כישורי סוכן",
+        description:
+          "הפעלה וכיבוי של כישורי סוכן למופע והגדרתם, וניהול זרימות סוכן, שרתי MCP וכישורים מיובאים.",
+        warning:
+          "שרתי MCP וכישורים מיובאים מריצים קוד על השרת, ולכן זה קרוב לגישת מנהל מערכת.",
+      },
+      communityHubManage: {
+        title: "שימוש ב-Community Hub",
+        description: "חיבור המופע ל-Community Hub וייבוא או פרסום של פריטים.",
+        warning: "כישורי סוכן מיובאים מריצים קוד על השרת.",
+      },
+      embedsManage: {
+        title: "ניהול הטמעות צ'אט",
+        description:
+          "יצירה, עריכה ומחיקה של ווידג'טים של הטמעות צ'אט לכל סביבת עבודה, וצפייה וייצוא של הצ'אטים שלהם.",
+      },
+      eventLogsManage: {
+        title: "צפייה ביומני אירועים",
+        description: "צפייה וניקוי של יומני האירועים של המופע.",
+      },
+      apiKeysManage: {
+        title: "ניהול מפתחות API למפתחים",
+        description: "יצירה ומחיקה של מפתחות API למפתחים.",
+        warning:
+          "מפתח API למפתחים יכול לעשות הכול שמנהל מערכת יכול, כולל יצירת מנהלי מערכת.",
+      },
+      mobileManage: {
+        title: "ניהול AnythingLLM Mobile",
+        description:
+          "שיוך והסרה של מכשירי AnythingLLM Mobile. מכשיר משויך פועל כמשתמש ששייך אותו.",
+      },
     },
   },
 };

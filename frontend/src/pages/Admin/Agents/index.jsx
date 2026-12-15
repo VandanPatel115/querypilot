@@ -69,6 +69,7 @@ export default function AdminAgents() {
     useState(false);
   const [createFilesAgentAvailable, setCreateFilesAgentAvailable] =
     useState(false);
+  const [showCustomSkillsAndMcp, setShowCustomSkillsAndMcp] = useState(false);
 
   const defaultSkills = getDefaultSkills(t);
   const allConfigurableSkills = getConfigurableSkills(t, {
@@ -118,6 +119,7 @@ export default function AdminAgents() {
         flowsRes,
         fsAgentAvailable,
         createFilesAvailable,
+        customSkillsAndMcpAvailable,
       ] = await Promise.all([
         System.keys(),
         Admin.systemPreferencesByFields([
@@ -129,6 +131,7 @@ export default function AdminAgents() {
         AgentFlows.listFlows(),
         System.isFileSystemAgentAvailable(),
         System.isCreateFilesAgentAvailable(),
+        System.isCustomSkillsAndMcpAvailable(),
       ]);
 
       const { flows = [] } = flowsRes;
@@ -142,6 +145,7 @@ export default function AdminAgents() {
       setAgentFlows(flows);
       setFileSystemAgentAvailable(fsAgentAvailable);
       setCreateFilesAgentAvailable(createFilesAvailable);
+      setShowCustomSkillsAndMcp(customSkillsAndMcpAvailable);
       setLoading(false);
     }
     fetchSettings();
@@ -375,9 +379,12 @@ export default function AdminAgents() {
             hidden={showSkillModal}
             className="flex flex-col gap-y-[18px] overflow-y-scroll no-scroll"
           >
-            <div className="text-theme-text-primary flex items-center gap-x-2">
-              <Robot size={24} />
-              <p className="text-lg font-medium">Agent Skills</p>
+            <div className="flex justify-between items-center">
+              <div className="text-theme-text-primary flex items-center gap-x-2">
+                <Robot size={24} />
+                <p className="text-lg font-medium">Agent Skills</p>
+              </div>
+              <AgentSkillSettings />
             </div>
             {/* Default skills */}
             <SkillList
@@ -396,26 +403,34 @@ export default function AdminAgents() {
               activeSkills={agentSkills}
             />
 
-            <div className="text-theme-text-primary flex items-center gap-x-2 mt-6">
-              <Package size={24} />
-              <p className="text-lg font-medium">App Integrations</p>
-            </div>
-            <SkillList
-              skills={appIntegrationSkills}
-              selectedSkill={selectedSkill}
-              handleClick={handleSkillClick}
-              activeSkills={agentSkills}
-            />
+            {Object.keys(appIntegrationSkills).length > 0 && (
+              <>
+                <div className="text-theme-text-primary flex items-center gap-x-2 mt-6">
+                  <Package size={24} />
+                  <p className="text-lg font-medium">App Integrations</p>
+                </div>
+                <SkillList
+                  skills={appIntegrationSkills}
+                  selectedSkill={selectedSkill}
+                  handleClick={handleSkillClick}
+                  activeSkills={agentSkills}
+                />
+              </>
+            )}
 
-            <div className="text-theme-text-primary flex items-center gap-x-2">
-              <Plug size={24} />
-              <p className="text-lg font-medium">Custom Skills</p>
-            </div>
-            <ImportedSkillList
-              skills={importedSkills}
-              selectedSkill={selectedSkill}
-              handleClick={handleSkillClick}
-            />
+            {showCustomSkillsAndMcp && (
+              <>
+                <div className="text-theme-text-primary flex items-center gap-x-2">
+                  <Plug size={24} />
+                  <p className="text-lg font-medium">Custom Skills</p>
+                </div>
+                <ImportedSkillList
+                  skills={importedSkills}
+                  selectedSkill={selectedSkill}
+                  handleClick={handleSkillClick}
+                />
+              </>
+            )}
 
             <div className="text-theme-text-primary flex items-center gap-x-2 mt-6">
               <FlowArrow size={24} />
@@ -433,21 +448,23 @@ export default function AdminAgents() {
               id="active_agent_flows"
               value={activeFlowIds.join(",")}
             />
-            <MCPServerHeader
-              setMcpServers={setMcpServers}
-              setSelectedMcpServer={setSelectedMcpServer}
-            >
-              {({ loadingMcpServers }) => {
-                return (
-                  <MCPServersList
-                    isLoading={loadingMcpServers}
-                    servers={mcpServers}
-                    selectedServer={selectedMcpServer}
-                    handleClick={handleMCPClick}
-                  />
-                );
-              }}
-            </MCPServerHeader>
+            {showCustomSkillsAndMcp && (
+              <MCPServerHeader
+                setMcpServers={setMcpServers}
+                setSelectedMcpServer={setSelectedMcpServer}
+              >
+                {({ loadingMcpServers }) => {
+                  return (
+                    <MCPServersList
+                      isLoading={loadingMcpServers}
+                      servers={mcpServers}
+                      selectedServer={selectedMcpServer}
+                      handleClick={handleMCPClick}
+                    />
+                  );
+                }}
+              </MCPServerHeader>
+            )}
           </div>
 
           {/* Selected agent skill modal */}
@@ -620,26 +637,34 @@ export default function AdminAgents() {
                 activeSkills={agentSkills}
               />
 
-              <div className="text-theme-text-primary flex items-center gap-x-2 mt-6">
-                <Package size={24} />
-                <p className="text-lg font-medium">App Integrations</p>
-              </div>
-              <SkillList
-                skills={appIntegrationSkills}
-                selectedSkill={selectedSkill}
-                handleClick={handleSkillClick}
-                activeSkills={agentSkills}
-              />
+              {Object.keys(appIntegrationSkills).length > 0 && (
+                <>
+                  <div className="text-theme-text-primary flex items-center gap-x-2 mt-6">
+                    <Package size={24} />
+                    <p className="text-lg font-medium">App Integrations</p>
+                  </div>
+                  <SkillList
+                    skills={appIntegrationSkills}
+                    selectedSkill={selectedSkill}
+                    handleClick={handleSkillClick}
+                    activeSkills={agentSkills}
+                  />
+                </>
+              )}
 
-              <div className="text-theme-text-primary flex items-center gap-x-2 mt-4">
-                <Plug size={24} />
-                <p className="text-lg font-medium">Custom Skills</p>
-              </div>
-              <ImportedSkillList
-                skills={importedSkills}
-                selectedSkill={selectedSkill}
-                handleClick={handleSkillClick}
-              />
+              {showCustomSkillsAndMcp && (
+                <>
+                  <div className="text-theme-text-primary flex items-center gap-x-2 mt-4">
+                    <Plug size={24} />
+                    <p className="text-lg font-medium">Custom Skills</p>
+                  </div>
+                  <ImportedSkillList
+                    skills={importedSkills}
+                    selectedSkill={selectedSkill}
+                    handleClick={handleSkillClick}
+                  />
+                </>
+              )}
 
               <div className="text-theme-text-primary flex items-center justify-between gap-x-2 mt-4">
                 <div className="flex items-center gap-x-2">
@@ -671,21 +696,23 @@ export default function AdminAgents() {
                 activeFlowIds={activeFlowIds}
               />
 
-              <MCPServerHeader
-                setMcpServers={setMcpServers}
-                setSelectedMcpServer={setSelectedMcpServer}
-              >
-                {({ loadingMcpServers }) => {
-                  return (
-                    <MCPServersList
-                      isLoading={loadingMcpServers}
-                      servers={mcpServers}
-                      selectedServer={selectedMcpServer}
-                      handleClick={handleMCPClick}
-                    />
-                  );
-                }}
-              </MCPServerHeader>
+              {showCustomSkillsAndMcp && (
+                <MCPServerHeader
+                  setMcpServers={setMcpServers}
+                  setSelectedMcpServer={setSelectedMcpServer}
+                >
+                  {({ loadingMcpServers }) => {
+                    return (
+                      <MCPServersList
+                        isLoading={loadingMcpServers}
+                        servers={mcpServers}
+                        selectedServer={selectedMcpServer}
+                        handleClick={handleMCPClick}
+                      />
+                    );
+                  }}
+                </MCPServerHeader>
+              )}
             </div>
           </div>
         </div>
@@ -780,7 +807,7 @@ function SkillLayout({ children, hasChanges, handleSubmit, handleCancel }) {
   return (
     <div
       id="workspace-agent-settings-container"
-      className="w-screen h-screen overflow-hidden bg-theme-bg-container flex md:mt-0 mt-6"
+      className="w-screen h-screen overflow-hidden bg-zinc-950 light:bg-slate-50 flex md:mt-0 mt-6"
     >
       <Sidebar />
       <div

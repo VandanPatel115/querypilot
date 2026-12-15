@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useLayoutEffect } from "react";
-import { Folder, File, MagnifyingGlass, CheckSquareOffset, Square } from "@phosphor-icons/react";
+import { Folder, File, MagnifyingGlass, CheckSquareOffset } from "@phosphor-icons/react";
 import { getCaretCoordinates } from "../../../../../utils/caret";
 
 export default function DocMenu({

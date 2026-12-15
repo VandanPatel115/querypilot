@@ -5,7 +5,15 @@ const {
 const { MODEL_MAP } = require("../modelMap");
 const {
   handleDefaultStreamResponseV2,
+  formatChatHistory,
 } = require("../../helpers/chat/responses");
+const {
+  temperatureParam,
+} = require("../../agents/aibitat/providers/helpers/tooled");
+const {
+  modelsDevReasoningCapabilities,
+  reasoningParams,
+} = require("../../helpers/reasoningEffort");
 
 class DeepSeekLLM {
   constructor(embedder = null, modelPreference = null) {
@@ -19,7 +27,7 @@ class DeepSeekLLM {
       baseURL: "https://api.deepseek.com/v1",
     });
     this.model =
-      modelPreference || process.env.DEEPSEEK_MODEL_PREF || "deepseek-chat";
+      modelPreference || process.env.DEEPSEEK_MODEL_PREF || "deepseek-flash";
     this.limits = {
       history: this.promptWindowLimit() * 0.15,
       system: this.promptWindowLimit() * 0.15,
@@ -27,7 +35,6 @@ class DeepSeekLLM {
     };
 
     this.embedder = embedder ?? new NativeEmbedder();
-    this.defaultTemp = 0.7;
     this.log(
       `Initialized ${this.model} with context window ${this.promptWindowLimit()}`
     );
@@ -49,6 +56,27 @@ class DeepSeekLLM {
     );
   }
 
+  /**
+   * Generates appropriate content array for a message + attachments.
+   * Models without image input (eg: deepseek-v4-pro) ignore the image blocks.
+   * @param {{userPrompt:string, attachments: import("../../helpers").Attachment[]}}
+   * @returns {string|object[]}
+   */
+  #generateContent({ userPrompt, attachments = [] }) {
+    if (!attachments.length) return userPrompt;
+
+    const content = [{ type: "text", text: userPrompt }];
+    for (let attachment of attachments) {
+      content.push({
+        type: "image_url",
+        image_url: {
+          url: attachment.contentString,
+        },
+      });
+    }
+    return content.flat();
+  }
+
   streamingEnabled() {
     return "streamGetChatCompletion" in this;
   }
@@ -61,9 +89,8 @@ class DeepSeekLLM {
     return MODEL_MAP.get("deepseek", this.model) ?? 8192;
   }
 
-  async isValidChatCompletionModel(modelName = "") {
-    const models = await this.openai.models.list().catch(() => ({ data: [] }));
-    return models.data.some((model) => model.id === modelName);
+  async isValidChatCompletionModel(_modelName = "") {
+    return true;
   }
 
   constructPrompt({
@@ -71,12 +98,20 @@ class DeepSeekLLM {
     contextTexts = [],
     chatHistory = [],
     userPrompt = "",
+    attachments = [],
   }) {
     const prompt = {
       role: "system",
       content: `${systemPrompt}${this.#appendContext(contextTexts)}`,
     };
-    return [prompt, ...chatHistory, { role: "user", content: userPrompt }];
+    return [
+      prompt,
+      ...formatChatHistory(chatHistory, this.#generateContent),
+      {
+        role: "user",
+        content: this.#generateContent({ userPrompt, attachments }),
+      },
+    ];
   }
 
   /**
@@ -94,18 +129,40 @@ class DeepSeekLLM {
     return textResponse;
   }
 
-  async getChatCompletion(messages = null, { temperature = 0.7 }) {
-    if (!(await this.isValidChatCompletionModel(this.model)))
-      throw new Error(
-        `DeepSeek chat: ${this.model} is not valid for chat completion!`
-      );
+  /**
+   * Returns the reasoning capabilities models.dev lists for the model and
+   * vision support from the `input_modalities` DeepSeek's /models returns.
+   * Vision is "unknown" when the model is not listed (eg: legacy aliases).
+   * @returns {Promise<{reasoning: 'unknown' | boolean, reasoningOptions: string[], vision: 'unknown' | boolean}>}
+   */
+  async getModelCapabilities() {
+    const [reasoning, models] = await Promise.all([
+      modelsDevReasoningCapabilities("deepseek", this.model),
+      this.openai.models.list().catch(() => ({ data: [] })),
+    ]);
+    const modalities = models.data.find(
+      (model) => model.id === this.model
+    )?.input_modalities;
 
+    return {
+      ...reasoning,
+      vision: Array.isArray(modalities)
+        ? modalities.includes("image")
+        : "unknown",
+    };
+  }
+
+  async getChatCompletion(
+    messages = null,
+    { temperature = this.temperature, reasoningEffort = null } = {}
+  ) {
     const result = await LLMPerformanceMonitor.measureAsyncFunction(
       this.openai.chat.completions
         .create({
           model: this.model,
           messages,
-          temperature,
+          ...temperatureParam(temperature),
+          ...reasoningParams("deepseek", reasoningEffort, this.model),
         })
         .catch((e) => {
           throw new Error(e.message);
@@ -135,18 +192,17 @@ class DeepSeekLLM {
     };
   }
 
-  async streamGetChatCompletion(messages = null, { temperature = 0.7 }) {
-    if (!(await this.isValidChatCompletionModel(this.model)))
-      throw new Error(
-        `DeepSeek chat: ${this.model} is not valid for chat completion!`
-      );
-
+  async streamGetChatCompletion(
+    messages = null,
+    { temperature = this.temperature, reasoningEffort = null } = {}
+  ) {
     const measuredStreamRequest = await LLMPerformanceMonitor.measureStream({
       func: this.openai.chat.completions.create({
         model: this.model,
         stream: true,
         messages,
-        temperature,
+        ...temperatureParam(temperature),
+        ...reasoningParams("deepseek", reasoningEffort, this.model),
       }),
       messages,
       runPromptTokenCalculation: false,

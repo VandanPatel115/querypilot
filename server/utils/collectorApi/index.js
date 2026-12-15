@@ -51,7 +51,7 @@ class CollectorApi {
   constructor() {
     const { CommunicationKey } = require("../comKey");
     this.comkey = new CommunicationKey();
-    this.endpoint = `http://0.0.0.0:${CollectorApi.getCollectorPort()}`;
+    this.endpoint = `http://127.0.0.1:${CollectorApi.getCollectorPort()}`;
   }
 
   log(text, ...args) {
@@ -79,6 +79,7 @@ class CollectorApi {
       runtimeSettings: {
         allowAnyIp: process.env.COLLECTOR_ALLOW_ANY_IP ?? "false",
         browserLaunchArgs: process.env.ANYTHINGLLM_CHROMIUM_ARGS ?? [],
+        pageLoadTimeout: process.env.COLLECTOR_PAGE_LOAD_TIMEOUT_MS ?? null,
       },
     };
   }
@@ -107,6 +108,8 @@ class CollectorApi {
    * - Will append the options and optional metadata to the request body
    * @param {string} filename - The filename of the document to process
    * @param {Object} metadata - Optional metadata key:value pairs
+   * @param {Object} processOptions - Additional options for processing
+   * @param {string} processOptions.originalFilename - The user-facing filename when `filename` is a unique hotdir name
    * @returns {Promise<Object>} - The response from the collector API
    */
   async processDocument(filename = "", metadata = {}, additionalOptions = {}) {
@@ -124,7 +127,11 @@ class CollectorApi {
     const data = JSON.stringify({
       filename,
       metadata,
-      options: { ...this.#attachOptions(), ...additionalOptions },
+      options: {
+        ...this.#attachOptions(),
+        ...additionalOptions,
+        originalFilename: additionalOptions.originalFilename || null,
+      },
     });
 
     return await fetch(`${this.endpoint}/process`, {
@@ -365,6 +372,7 @@ class CollectorApi {
    * @param {string} filename - The filename of the document to parse
    * @param {Object} parseOptions - Additional options for parsing
    * @param {string} parseOptions.absolutePath - If provided, use this absolute path instead of looking in the hotdir
+   * @param {string} parseOptions.originalFilename - The user-facing filename when `filename` is a unique hotdir name
    * @returns {Promise<Object>} - The response from the collector API
    */
   async parseDocument(filename = "", parseOptions = {}) {
@@ -375,6 +383,7 @@ class CollectorApi {
       options: {
         ...this.#attachOptions(),
         absolutePath: parseOptions.absolutePath || null,
+        originalFilename: parseOptions.originalFilename || null,
       },
     });
 

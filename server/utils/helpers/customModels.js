@@ -12,8 +12,6 @@ const { parseNvidiaNimBasePath } = require("../AiProviders/nvidiaNim");
 const { fetchPPIOModels } = require("../AiProviders/ppio");
 const { GeminiLLM } = require("../AiProviders/gemini");
 const { fetchCometApiModels } = require("../AiProviders/cometapi");
-const { parseFoundryBasePath } = require("../AiProviders/foundry");
-const { getDockerModels } = require("../AiProviders/dockerModelRunner");
 const { getAllLemonadeModels } = require("../AiProviders/lemonade");
 
 const SUPPORT_CUSTOM_MODELS = [
@@ -44,15 +42,30 @@ const SUPPORT_CUSTOM_MODELS = [
   "cohere",
   "zai",
   "giteeai",
-  "docker-model-runner",
+  "llmman",
   "privatemode",
   "sambanova",
   "lemonade",
+  "embedded_lemonade",
+  "embedded_lemonade-all",
   "minimax",
   "cerebras",
   "omlx",
   "bedrock",
   "generic-openai",
+  "vertex",
+  // Image Generation Engines
+  // These are suffixed with `-imggen` so that a provider that supports both
+  // chat and image generation (eg: ollama) can return only its image-capable
+  // models for this key.
+  "openai-imggen",
+  "openrouter-imggen",
+  "ollama-imggen",
+  "lemonade-imggen",
+  "localai-imggen",
+  "llmman-imggen",
+  "gemini-imggen",
+  "minimax-imggen",
   // Embedding Engines
   "native-embedder",
   "cohere-embedder",
@@ -131,6 +144,36 @@ async function getCustomModels(
       return await getCohereModels(apiKey, "chat");
     case "zai":
       return await getZAiModels(apiKey);
+    case "openai-imggen":
+      return await getOpenAiImageModels(apiKey);
+    case "openrouter-imggen":
+      return await getOpenRouterImageModels();
+    case "ollama-imggen":
+      return await getOllamaImageModels(basePath, apiKey);
+    case "lemonade-imggen":
+      return await getLemonadeModels(
+        basePath,
+        "image",
+        unmaskedSecret(apiKey) || process.env.IMAGE_GEN_LEMONADE_API_KEY || null
+      );
+    case "localai-imggen":
+      return await getLocalAiImageModels(basePath, apiKey);
+    case "llmman-imggen":
+      return await getLlmmanImageModels(basePath, apiKey);
+    case "gemini-imggen":
+      return await getGeminiImageModels(apiKey);
+    case "minimax-imggen":
+      // MiniMax's /models endpoint does not list its image models.
+      return {
+        models: [
+          { id: "MiniMax-H3-Image", name: "MiniMax-H3-Image" },
+          {
+            id: "MiniMax-H3-Image-Highspeed",
+            name: "MiniMax-H3-Image-Highspeed",
+          },
+        ],
+        error: null,
+      };
     case "native-embedder":
       return await getNativeEmbedderModels();
     case "cohere-embedder":
@@ -139,14 +182,19 @@ async function getCustomModels(
       return await getOpenRouterEmbeddingModels();
     case "giteeai":
       return await getGiteeAIModels(apiKey);
-    case "docker-model-runner":
-      return await getDockerModelRunnerModels(basePath);
+    case "llmman":
+      return await llmmanModels(basePath, apiKey);
     case "privatemode":
       return await getPrivatemodeModels(basePath, "generate");
     case "sambanova":
       return await getSambaNovaModels(apiKey);
     case "lemonade":
       return await getLemonadeModels(basePath);
+    case "embedded_lemonade":
+    case "embedded_lemonade-all":
+      return await require("../AiProviders/embeddedLemonade").getEmbeddedLemonadeModels(
+        provider === "embedded_lemonade-all"
+      );
     case "lemonade-stt":
       return await getLemonadeSTTModels(basePath);
     case "lemonade-embedder":
@@ -159,6 +207,8 @@ async function getCustomModels(
       return await getCerebrasModels();
     case "bedrock":
       return await getBedrockModels(apiKey, options);
+    case "vertex":
+      return await getVertexModels();
     case "generic-openai":
       return await getGenericOpenAiModels(basePath, apiKey);
     case "deepgram-stt":
@@ -184,51 +234,43 @@ async function openAiModels(apiKey = null) {
       console.error(`OpenAI:listModels`, e.message);
       return [
         {
-          name: "gpt-3.5-turbo",
-          id: "gpt-3.5-turbo",
+          name: "gpt-6.1-sol",
+          id: "gpt-6.1-sol",
           object: "model",
           created: 1677610602,
           owned_by: "openai",
           organization: "OpenAi",
         },
         {
-          name: "gpt-4o",
-          id: "gpt-4o",
+          name: "gpt-6-luna",
+          id: "gpt-6-luna",
           object: "model",
           created: 1677610602,
           owned_by: "openai",
           organization: "OpenAi",
         },
         {
-          name: "gpt-4",
-          id: "gpt-4",
+          name: "gpt-5.6-sol",
+          id: "gpt-5.6-sol",
           object: "model",
-          created: 1687882411,
+          created: 1677610602,
           owned_by: "openai",
           organization: "OpenAi",
         },
         {
-          name: "gpt-4-turbo",
-          id: "gpt-4-turbo",
+          name: "gpt-5.6-terra",
+          id: "gpt-5.6-terra",
           object: "model",
-          created: 1712361441,
-          owned_by: "system",
-          organization: "OpenAi",
-        },
-        {
-          name: "gpt-4-32k",
-          id: "gpt-4-32k",
-          object: "model",
-          created: 1687979321,
+          created: 1677610602,
           owned_by: "openai",
           organization: "OpenAi",
         },
         {
-          name: "gpt-3.5-turbo-16k",
-          id: "gpt-3.5-turbo-16k",
+          name: "gpt-5.6-luna",
+          id: "gpt-5.6-luna",
           object: "model",
-          created: 1683758102,
-          owned_by: "openai-internal",
+          created: 1677610602,
+          owned_by: "openai",
           organization: "OpenAi",
         },
       ];
@@ -279,6 +321,7 @@ async function openAiModels(apiKey = null) {
 
 async function openAiSttModels(apiKey = null) {
   const fallback = [
+    { id: "gpt-transcribe", name: "gpt-transcribe", organization: "OpenAi" },
     { id: "whisper-1", name: "whisper-1", organization: "OpenAi" },
     {
       id: "gpt-4o-transcribe",
@@ -308,13 +351,14 @@ async function openAiSttModels(apiKey = null) {
   if (!allModels) return { models: fallback, error: null };
 
   // The /v1/models response has no category/type field, so we filter by id.
-  // Realtime variants use a separate WebSocket API and are not compatible
+  // Realtime and live variants use a separate streaming API and are not compatible
   // with the audio.transcriptions.create endpoint we use server-side.
   const models = allModels
     .filter(
       (m) =>
         (m.id.includes("whisper") || m.id.includes("transcribe")) &&
-        !m.id.includes("realtime")
+        !m.id.includes("realtime") &&
+        !m.id.includes("live")
     )
     .map((m) => ({ ...m, name: m.id, organization: "OpenAi" }));
 
@@ -548,7 +592,9 @@ async function getTogetherAiModels(apiKey = null) {
 }
 
 async function getFireworksAiModels(apiKey = null) {
-  const knownModels = await fireworksAiModels(apiKey);
+  const knownModels = await fireworksAiModels(
+    apiKey === true ? process.env.FIREWORKS_AI_LLM_API_KEY : apiKey
+  );
   if (!Object.keys(knownModels).length === 0)
     return { models: [], error: null };
 
@@ -650,9 +696,18 @@ async function getMistralModels(apiKey = null) {
   });
   const models = await openai.models
     .list()
-    .then((results) =>
-      results.data.filter((model) => !model.id.includes("embed"))
-    )
+    .then((results) => {
+      // Every alias of a model is listed as its own entry sharing the model's
+      // `name`, so only one entry per name is kept - the canonical id when listed.
+      const chatModels = new Map();
+      for (const model of results.data) {
+        if (!model.capabilities?.completion_chat) continue;
+        const name = model.name || model.id;
+        if (chatModels.has(name) && model.id !== name) continue;
+        chatModels.set(name, { id: model.id, name: model.id });
+      }
+      return Array.from(chatModels.values());
+    })
     .catch((e) => {
       console.error(`Mistral:listModels`, e.message);
       return [];
@@ -775,13 +830,13 @@ async function getDeepSeekModels(apiKey = null) {
       console.error(`DeepSeek:listModels`, e.message);
       return [
         {
-          id: "deepseek-chat",
-          name: "deepseek-chat",
+          id: "deepseek-flash",
+          name: "deepseek-flash",
           organization: "deepseek",
         },
         {
-          id: "deepseek-reasoner",
-          name: "deepseek-reasoner",
+          id: "deepseek-v4-pro",
+          name: "deepseek-v4-pro",
           organization: "deepseek",
         },
       ];
@@ -919,26 +974,19 @@ async function getMoonshotAiModels(_apiKey = null) {
   return { models, error: null };
 }
 
+/**
+ * List Foundry models for the model picker.
+ *
+ * Resolves against whichever management surface this host exposes — see the
+ * models module for how that is determined and what each one can report.
+ * @see {@link ../AiProviders/foundry/models}
+ */
 async function getFoundryModels(basePath = null) {
   try {
-    const { OpenAI: OpenAIApi } = require("openai");
-    const openai = new OpenAIApi({
-      baseURL: parseFoundryBasePath(basePath || process.env.FOUNDRY_BASE_PATH),
-      apiKey: null,
-    });
-    const models = await openai.models
-      .list()
-      .then((results) =>
-        results.data.map((model) => ({
-          ...model,
-          name: model.id,
-        }))
-      )
-      .catch((e) => {
-        console.error(`Foundry:listModels`, e.message);
-        return [];
-      });
-
+    const FoundryModels = require("../AiProviders/foundry/models");
+    const { models } = await FoundryModels.listModels(
+      basePath || process.env.FOUNDRY_BASE_PATH
+    );
     return { models, error: null };
   } catch (e) {
     console.error(`Foundry:getFoundryModels`, e.message);
@@ -1021,22 +1069,47 @@ async function getOpenRouterEmbeddingModels() {
   return { models, error: null };
 }
 
-async function getDockerModelRunnerModels(basePath = null) {
+/**
+ * Lists the models llmman is serving, via the Ollama API's /api/tags.
+ */
+async function llmmanModels(basePath = null, _authToken = null) {
+  let url;
   try {
-    const models = await getDockerModels(basePath);
-    return { models, error: null };
-  } catch (e) {
-    console.error(`DockerModelRunner:getDockerModelRunnerModels`, e.message);
-    return {
-      models: [],
-      error: "Could not fetch Docker Model Runner Models",
-    };
+    let urlPath = basePath ?? process.env.LLMMAN_BASE_PATH;
+    new URL(urlPath);
+    if (urlPath.split("").slice(-1)?.[0] === "/")
+      throw new Error("BasePath Cannot end in /!");
+    url = urlPath;
+  } catch {
+    return { models: [], error: "Not a valid URL." };
   }
+
+  const authToken = _authToken || process.env.LLMMAN_AUTH_TOKEN || null;
+  const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+  const models = await fetch(`${url}/api/tags`, { headers: headers })
+    .then((res) => {
+      if (!res.ok) throw new Error(`Could not reach llmman! ${res.status}`);
+      return res.json();
+    })
+    .then((data) => data?.models || [])
+    .then((models) => models.map((model) => ({ id: model.name })))
+    .catch((e) => {
+      console.error(e);
+      return [];
+    });
+
+  if (models.length > 0 && !!authToken)
+    process.env.LLMMAN_AUTH_TOKEN = authToken;
+  return { models, error: null };
 }
 
-async function getLemonadeModels(basePath = null, task = "chat") {
+async function getLemonadeModels(
+  basePath = null,
+  task = "chat",
+  apiKey = null
+) {
   try {
-    const models = await getAllLemonadeModels(basePath, task);
+    const models = await getAllLemonadeModels(basePath, task, apiKey);
     return { models, error: null };
   } catch (e) {
     console.error(`Lemonade:getLemonadeModels`, e.message);
@@ -1294,9 +1367,10 @@ async function kokoroTtsVoices(basePath = null, apiKey = null) {
     return { models: [], error: "No Kokoro endpoint was provided." };
 
   endpoint = new URL(endpoint);
-  endpoint.pathname = "/v1/audio/voices";
+  if (!endpoint.pathname.endsWith("/v1")) endpoint.pathname = "/v1";
+  endpoint.pathname += "/audio/voices";
   const headers = { "Content-Type": "application/json" };
-  const key = typeof apiKey === "boolean" ? null : apiKey;
+  const key = apiKey === true ? process.env.TTS_KOKORO_KEY : apiKey || null;
   if (key) headers.Authorization = `Bearer ${key}`;
 
   const voices = await fetch(endpoint.toString(), { method: "GET", headers })
@@ -1339,6 +1413,34 @@ async function kokoroTtsVoices(basePath = null, apiKey = null) {
  * @param {string} [options.region] - The region to use
  * @returns {Promise<{models: Array<{id: string, organization: string, name: string}>, error: string | null}>}
  */
+async function getVertexModels() {
+  // Vertex's OpenAI-compatible endpoint has no /models listing, so the
+  // dropdown is built from the LiteLLM-backed context window cache, which
+  // is already filtered to `vertex_ai-language-models` under both keys -
+  // `gemini` covers caches pulled before `vertex` was tracked. Non-Gemini
+  // entries (partner/embedding models) are excluded since users run those
+  // via the manual model entry with their full publisher-prefixed IDs.
+  try {
+    const { MODEL_MAP } = require("../AiProviders/modelMap");
+    const modelMap = MODEL_MAP.get("vertex") ?? MODEL_MAP.get("gemini") ?? {};
+    const models = Object.keys(modelMap)
+      .filter(
+        (id) =>
+          id.startsWith("gemini") &&
+          // Retired on Vertex - the endpoint 404s for these models.
+          !id.startsWith("gemini-2.0") &&
+          !id.includes("embedding") &&
+          !id.includes("computer-use")
+      )
+      .sort()
+      .map((id) => ({ id, name: id, organization: "Google" }));
+    return { models, error: null };
+  } catch (e) {
+    console.error(`Vertex:getVertexModels`, e.message);
+    return { models: [], error: null };
+  }
+}
+
 async function getBedrockModels(_apiKey = null, options = {}) {
   try {
     const apiKey =
@@ -1349,11 +1451,22 @@ async function getBedrockModels(_apiKey = null, options = {}) {
       options?.region || process.env.AWS_BEDROCK_LLM_REGION || "us-west-2";
 
     const { OpenAI: OpenAIApi } = require("openai");
+    const {
+      openaiBaseURL,
+      controlPlaneHost,
+    } = require("../AiProviders/bedrock/endpoints");
     const openai = new OpenAIApi({
       apiKey,
-      baseURL: `https://bedrock-mantle.${region}.api.aws/v1`,
+      baseURL: openaiBaseURL(region),
     });
-    const models = await openai.models
+
+    // The Mantle catalog listing omits cross-region inference profiles
+    // (eg: `eu.anthropic.*`), which are the only way to run Claude in many
+    // regions, and does not exist at all in some regions (eg: GovCloud East).
+    // The control plane accepts the same bearer key and lists them, so both
+    // sources are merged. Only Anthropic profiles are listed since profile
+    // IDs are only routable through the bedrock-runtime `/anthropic` path.
+    const catalogModels = await openai.models
       .list()
       .then((results) => results.data)
       .then((models) =>
@@ -1368,6 +1481,33 @@ async function getBedrockModels(_apiKey = null, options = {}) {
         return [];
       });
 
+    const profileModels = await fetch(
+      `${controlPlaneHost(region)}/inference-profiles?maxResults=1000`,
+      { headers: { Authorization: `Bearer ${apiKey}` } }
+    )
+      .then((res) => (res.ok ? res.json() : { inferenceProfileSummaries: [] }))
+      .then((data) =>
+        (data.inferenceProfileSummaries ?? [])
+          .filter(
+            (profile) =>
+              profile.status === "ACTIVE" &&
+              profile.inferenceProfileId.includes("anthropic.")
+          )
+          .map((profile) => ({
+            id: profile.inferenceProfileId,
+            name: profile.inferenceProfileId,
+            organization: "Cross-Region Inference Profiles",
+          }))
+      )
+      .catch((e) => {
+        console.error(`AWSBedrock:listInferenceProfiles`, e.message);
+        return [];
+      });
+
+    const models = [...catalogModels, ...profileModels].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+
     if (models.length > 0 && !!apiKey)
       process.env.AWS_BEDROCK_LLM_API_KEY = apiKey;
     return { models, error: null };
@@ -1375,6 +1515,258 @@ async function getBedrockModels(_apiKey = null, options = {}) {
     console.error(`AWSBedrock:getBedrockModels`, e.message);
     return { models: [], error: "Could not fetch AWS Bedrock Models" };
   }
+}
+
+// OpenAI image models follow predictable family names, so we filter the
+// account's live model list by family rather than maintaining an exhaustive
+// list - new variants (e.g. gpt-image-2) are picked up automatically.
+const OPENAI_IMAGE_MODEL_FAMILIES = /dall-e|gpt-image/i;
+
+/**
+ * Lists the OpenAI image-capable models the account can access by filtering its
+ * live model list to the known image model families. Returns nothing when the
+ * endpoint cannot be reached so the UI falls back to its manual-entry input.
+ * @param {string|null} apiKey - OpenAI API key; defaults to IMAGE_GEN_OPENAI_KEY when null
+ * @returns {Promise<{models: {id: string, name: string}[], error: string|null}>}
+ */
+async function getOpenAiImageModels(apiKey = null) {
+  const { OpenAI: OpenAIApi } = require("openai");
+  const openai = new OpenAIApi({
+    apiKey: unmaskedSecret(apiKey) || process.env.IMAGE_GEN_OPENAI_KEY,
+  });
+  const models = await openai.models
+    .list()
+    .then((results) => results.data)
+    .then((all) =>
+      all
+        .filter((model) => OPENAI_IMAGE_MODEL_FAMILIES.test(model.id))
+        .map((model) => ({ id: model.id, name: model.id }))
+    )
+    .catch((e) => {
+      console.error(`OpenAI:listImageModels`, e.message);
+      return [];
+    });
+  return { models, error: null };
+}
+
+/**
+ * The UI sends back a masked placeholder (eg: "********") for secrets that are
+ * already saved, so those must never be forwarded to a provider - the stored
+ * env value is used instead.
+ * @param {string|boolean|null} value
+ * @returns {string|null}
+ */
+function unmaskedSecret(value = null) {
+  if (typeof value !== "string" || value.includes("****")) return null;
+  return value || null;
+}
+
+/**
+ * Lists the image-capable models installed on an Ollama server. Ollama reports
+ * per-model capabilities in `/api/tags`, so we filter on the `image` capability
+ * - chat and vision models cannot be used for image generation.
+ * @param {string|null} basePath - Ollama base path; defaults to IMAGE_GEN_OLLAMA_BASE_PATH when null
+ * @param {string|boolean|null} authToken - Ollama bearer token; defaults to IMAGE_GEN_OLLAMA_AUTH_TOKEN when null
+ * @returns {Promise<{models: {id: string, name: string}[], error: string|null}>}
+ */
+async function getOllamaImageModels(basePath = null, authToken = null) {
+  let url;
+  try {
+    const urlPath = basePath ?? process.env.IMAGE_GEN_OLLAMA_BASE_PATH;
+    new URL(urlPath);
+    url = urlPath.replace(/\/+$/, "");
+  } catch {
+    return { models: [], error: "Not a valid URL." };
+  }
+
+  const _authToken =
+    unmaskedSecret(authToken) ||
+    process.env.IMAGE_GEN_OLLAMA_AUTH_TOKEN ||
+    null;
+  const models = await fetch(`${url}/api/tags`, {
+    headers: _authToken ? { Authorization: `Bearer ${_authToken}` } : {},
+  })
+    .then((res) => {
+      if (!res.ok)
+        throw new Error(`Could not reach Ollama server! ${res.status}`);
+      return res.json();
+    })
+    .then((data) => data?.models || [])
+    .then((models) =>
+      models
+        .filter((model) => model?.capabilities?.includes("image"))
+        .map((model) => ({ id: model.name, name: model.name }))
+    )
+    .catch((e) => {
+      console.error(`Ollama:listImageModels`, e.message);
+      return [];
+    });
+  return { models, error: null };
+}
+
+/**
+ * Lists the image-capable models installed on a llmman server.
+ * @param {string|null} basePath - llmman base path; defaults to IMAGE_GEN_LLMMAN_BASE_PATH when null
+ * @param {string|boolean|null} authToken - llmman bearer token; defaults to IMAGE_GEN_LLMMAN_AUTH_TOKEN when null
+ * @returns {Promise<{models: {id: string, name: string}[], error: string|null}>}
+ */
+async function getLlmmanImageModels(basePath = null, authToken = null) {
+  let url;
+  try {
+    const urlPath = basePath ?? process.env.IMAGE_GEN_LLMMAN_BASE_PATH;
+    new URL(urlPath);
+    url = urlPath.replace(/\/+$/, "");
+  } catch {
+    return { models: [], error: "Not a valid URL." };
+  }
+
+  const _authToken =
+    unmaskedSecret(authToken) ||
+    process.env.IMAGE_GEN_LLMMAN_AUTH_TOKEN ||
+    null;
+  const headers = _authToken ? { Authorization: `Bearer ${_authToken}` } : {};
+  // llmman only reports model capabilities on /api/show, not /api/tags.
+  const models = await fetch(`${url}/api/tags`, { headers })
+    .then((res) => {
+      if (!res.ok) throw new Error(`Could not reach llmman! ${res.status}`);
+      return res.json();
+    })
+    .then((data) =>
+      Promise.all(
+        (data?.models || []).map((model) =>
+          fetch(`${url}/api/show`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ model: model.name }),
+          })
+            .then((res) => res.json())
+            .then((info) =>
+              info?.capabilities?.includes("image")
+                ? { id: model.name, name: model.name }
+                : null
+            )
+            .catch(() => null)
+        )
+      )
+    )
+    .then((models) => models.filter(Boolean))
+    .catch((e) => {
+      console.error(`llmman:listImageModels`, e.message);
+      return [];
+    });
+  return { models, error: null };
+}
+
+/**
+ * Lists the image-capable models installed on a LocalAI server. LocalAI reports
+ * per-model capabilities on `/v1/models/capabilities`, so we filter on the
+ * `image` capability - chat and vision models cannot be used for image
+ * generation.
+ * @param {string|null} basePath - LocalAI base path (`/v1` suffixed); defaults to IMAGE_GEN_LOCALAI_BASE_PATH when null
+ * @param {string|boolean|null} apiKey - LocalAI API key; defaults to IMAGE_GEN_LOCALAI_API_KEY when null
+ * @returns {Promise<{models: {id: string, name: string}[], error: string|null}>}
+ */
+async function getLocalAiImageModels(basePath = null, apiKey = null) {
+  let url;
+  try {
+    const urlPath = basePath ?? process.env.IMAGE_GEN_LOCALAI_BASE_PATH;
+    new URL(urlPath);
+    url = urlPath.replace(/\/+$/, "");
+  } catch {
+    return { models: [], error: "Not a valid URL." };
+  }
+
+  const _apiKey =
+    unmaskedSecret(apiKey) || process.env.IMAGE_GEN_LOCALAI_API_KEY || null;
+  const models = await fetch(`${url}/models/capabilities`, {
+    headers: _apiKey ? { Authorization: `Bearer ${_apiKey}` } : {},
+  })
+    .then((res) => {
+      if (!res.ok)
+        throw new Error(`Could not reach LocalAI server! ${res.status}`);
+      return res.json();
+    })
+    .then((data) => data?.data || [])
+    .then((models) =>
+      models
+        .filter((model) => model?.capabilities?.includes("image"))
+        .map((model) => ({ id: model.id, name: model.id }))
+    )
+    .catch((e) => {
+      console.error(`LocalAI:listImageModels`, e.message);
+      return [];
+    });
+  return { models, error: null };
+}
+
+/**
+ * Lists Gemini image models from the v1 models API - the same API version the
+ * image generator calls, so every listed model can be used for generation.
+ * The API exposes no output modality, so image models are matched by id.
+ * @param {string|boolean|null} apiKey
+ * @returns {Promise<{models: {id: string, name: string}[], error: string|null}>}
+ */
+async function getGeminiImageModels(apiKey = null) {
+  const _apiKey =
+    unmaskedSecret(apiKey) || process.env.IMAGE_GEN_GEMINI_API_KEY || null;
+  if (!_apiKey) return { models: [], error: "No Gemini API key was set." };
+
+  const url = new URL("https://generativelanguage.googleapis.com/v1/models");
+  url.searchParams.set("pageSize", 1000);
+  return await fetch(url.toString(), {
+    headers: { "x-goog-api-key": _apiKey },
+  })
+    .then(async (res) => {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok)
+        throw new Error(data?.error?.message || `Gemini API ${res.status}`);
+      return data?.models || [];
+    })
+    .then((models) => ({
+      models: models
+        .filter(
+          (model) =>
+            /image/i.test(model.name) &&
+            model.supportedGenerationMethods?.includes("generateContent")
+        )
+        .map((model) => {
+          const id = model.name.split("/").pop();
+          return {
+            id,
+            name: model.displayName ? `${model.displayName} (${id})` : id,
+          };
+        }),
+      error: null,
+    }))
+    .catch((e) => {
+      console.error(`Gemini:listImageModels`, e.message);
+      return { models: [], error: e.message };
+    });
+}
+
+/**
+ * Lists OpenRouter models that can output images (image output modality).
+ * @returns {Promise<{models: {id: string, name: string, organization: string}[], error: string|null}>}
+ */
+async function getOpenRouterImageModels() {
+  const models = await fetch("https://openrouter.ai/api/v1/models")
+    .then((res) => res.json())
+    .then(({ data = [] }) =>
+      data
+        .filter((model) =>
+          model?.architecture?.output_modalities?.includes("image")
+        )
+        .map((model) => ({
+          id: model.id,
+          name: model.name,
+          organization: model.id.split("/")[0],
+        }))
+    )
+    .catch((e) => {
+      console.error(`OpenRouter:listImageModels`, e.message);
+      return [];
+    });
+  return { models, error: null };
 }
 
 module.exports = {
