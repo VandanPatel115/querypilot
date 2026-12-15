@@ -10,7 +10,9 @@ const {
 const { reqBody } = require("../utils/http");
 const {
   flexPermissionValid,
+  flexUserRoleValid,
   PERMISSIONS,
+  ROLES,
 } = require("../utils/middleware/multiUserProtected");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
 const fs = require("fs");
@@ -133,7 +135,7 @@ function documentEndpoints(app) {
 
   app.get(
     "/document/:folderName/:filename/raw",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager, ROLES.workspace_builder])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const { folderName, filename } = request.params;
@@ -160,7 +162,7 @@ function documentEndpoints(app) {
 
   app.get(
     "/document/original",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager, ROLES.workspace_builder, ROLES.default])],
+    [validatedRequest, flexUserRoleValid([ROLES.all])],
     async (request, response) => {
       try {
         const { sourceUrl = "", docTitle = "" } = request.query;
