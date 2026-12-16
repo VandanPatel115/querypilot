@@ -352,11 +352,13 @@ export default function PromptInput({
 
     const cursorPosition = e.target.selectionEnd;
     const textBeforeCursor = value.slice(0, cursorPosition);
-    if (textBeforeCursor.endsWith("@doc")) {
-      setDocMenuPrefix("@doc");
-      setShowDocMenu(true);
-    } else if (textBeforeCursor.endsWith("-@doc")) {
+    // Check "-@doc" first: it also ends with "@doc", so the include check
+    // would otherwise catch it and treat an exclude as an include.
+    if (textBeforeCursor.endsWith("-@doc")) {
       setDocMenuPrefix("-@doc");
+      setShowDocMenu(true);
+    } else if (textBeforeCursor.endsWith("@doc")) {
+      setDocMenuPrefix("@doc");
       setShowDocMenu(true);
     } else if (showDocMenu) {
       setShowDocMenu(false);
