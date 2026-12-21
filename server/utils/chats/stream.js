@@ -232,7 +232,9 @@ async function streamChatWithWorkspace(
         input: query,
         LLMConnector,
         similarityThreshold: workspace?.similarityThreshold,
-        topN: workspace?.topN,
+        // Fetch extra candidates so diversifySources can spread the final
+        // slots across documents instead of letting one document fill them.
+        topN: (workspace?.topN || 4) * 2,
         filterIdentifiers: pinnedDocIdentifiers,
         includeIdentifiers: includeDocIdentifiers,
         excludeIdentifiers: excludeDocIdentifiers,
@@ -251,6 +253,23 @@ async function streamChatWithWorkspace(
         uniqueSources.set(`${sourceIdentifier(source)}::${source.text}`, source)
       );
       results.contextTexts.forEach((text) => allContextTexts.add(text));
+    }
+
+    // QueryPilot: cap how many slots any one document can take.
+    if (!vectorSearchResults.message) {
+      const { diversifySources } = require("../helpers/chat");
+      const limit = (workspace?.topN || 4) * queriesToRun.length;
+      const kept = diversifySources(
+        Array.from(uniqueSources.values()),
+        limit,
+        (source) => sourceIdentifier(source)
+      );
+      uniqueSources.clear();
+      allContextTexts.clear();
+      kept.forEach((source) => {
+        uniqueSources.set(`${sourceIdentifier(source)}::${source.text}`, source);
+        allContextTexts.add(source.text);
+      });
     }
 
     // QueryPilot: when several documents are tagged with @doc, make sure each
@@ -381,6 +400,33 @@ async function streamChatWithWorkspace(
       rawHistory,
       summary,
     }));
+
+  // QueryPilot: never let the model talk about internal context labels.
+  if (contextTexts.length > 0) {
+    systemPrompt += `
+
+Refer to documents by their names only. Never mention context numbers such as "Context 0" or "[CONTEXT 1]".`;
+  }
+
+  // QueryPilot: with two or more tagged documents, ask about each document on
+  // its own first. A small model reliably answers from one document at a
+  // time, then only has to combine the findings in its final answer.
+  if (includeDocIdentifiers.length > 1) {
+    const findings = await perDocumentFindings({
+      LLMConnector,
+      question: updatedMessage,
+      sources,
+      includeDocIdentifiers,
+    });
+    if (findings.length > 0) {
+      systemPrompt += `
+
+Findings from each tagged document (each was checked on its own):
+${findings.map((f) => `- ${f.title}: ${f.answer}`).join("\n")}
+
+Your answer must include every finding above that is not "NOT_FOUND", each with its document name. If a document's finding is "NOT_FOUND", say that document does not cover the question.`;
+    }
+  }
 
   // QueryPilot: when the context comes from more than one document, ask the
   // model to report each document's answer instead of picking just one.
@@ -520,6 +566,53 @@ async function resolveLLMConnector({
       error: `Model router error: ${routerError.message}`,
     };
   }
+}
+
+
+/**
+ * QueryPilot: ask the question against each tagged document separately.
+ * @returns {Promise<{title: string, answer: string}[]>}
+ */
+async function perDocumentFindings({
+  LLMConnector,
+  question,
+  sources = [],
+  includeDocIdentifiers = [],
+}) {
+  const groups = new Map();
+  for (const source of sources) {
+    const id = sourceIdentifier(source);
+    if (!includeDocIdentifiers.includes(id)) continue;
+    if (!groups.has(id))
+      groups.set(id, { title: source.title || "Document", texts: [] });
+    groups.get(id).texts.push(source.text);
+  }
+
+  const findings = [];
+  for (const { title, texts } of groups.values()) {
+    try {
+      const result = await LLMConnector.getChatCompletion(
+        [
+          {
+            role: "system",
+            content:
+              'Answer the question using only the document text provided. Reply in one or two short sentences. If the text does not answer the question, reply exactly: NOT_FOUND',
+          },
+          {
+            role: "user",
+            content: `Document: ${title}\n\n${texts.join("\n\n")}\n\nQuestion: ${question}`,
+          },
+        ],
+        { temperature: 0 }
+      );
+      const answer =
+        typeof result === "string" ? result : result?.textResponse || "";
+      if (answer.trim()) findings.push({ title, answer: answer.trim() });
+    } catch (e) {
+      console.log(`[perDocumentFindings] ${title}: ${e.message}`);
+    }
+  }
+  return findings;
 }
 
 module.exports = {

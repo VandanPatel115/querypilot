@@ -511,7 +511,44 @@ function fillSourceWindow({
   };
 }
 
+
+/**
+ * QueryPilot: keep search results varied across documents.
+ * Results arrive best-first. Without a cap, one document that mentions the
+ * topic many times (or a spreadsheet with many similar rows) can take every
+ * slot, so a second document with a different answer never reaches the AI.
+ * Each document may take at most `maxPerDoc` slots in the first pass; any
+ * slots still free are then filled best-first from what was skipped.
+ * @param {Object[]} sources - ranked search results
+ * @param {number} limit - how many results to keep
+ * @param {(source: Object) => string} identify - document identifier for a result
+ * @returns {Object[]}
+ */
+function diversifySources(sources = [], limit = 4, identify = (s) => s.title) {
+  const maxPerDoc = Math.max(2, Math.ceil(limit / 2));
+  const perDoc = new Map();
+  const selected = [];
+  const skipped = [];
+  for (const source of sources) {
+    if (selected.length >= limit) break;
+    const id = identify(source);
+    const count = perDoc.get(id) || 0;
+    if (count < maxPerDoc) {
+      selected.push(source);
+      perDoc.set(id, count + 1);
+    } else {
+      skipped.push(source);
+    }
+  }
+  for (const source of skipped) {
+    if (selected.length >= limit) break;
+    selected.push(source);
+  }
+  return selected;
+}
+
 module.exports = {
+  diversifySources,
   messageArrayCompressor,
   messageStringCompressor,
   fillSourceWindow,
