@@ -87,8 +87,17 @@ const Document = {
         link.parentNode.removeChild(link);
         return { success: true };
       })
-      .catch((e) => {
+      .catch(async (e) => {
         console.error("Error downloading original file:", e);
+        // QueryPilot: tell the user instead of failing silently.
+        try {
+          const { default: showToast } = await import("@/utils/toast");
+          showToast(
+            "The original file is no longer available. It may have been deleted or re-uploaded.",
+            "error",
+            { clear: true }
+          );
+        } catch {}
         return { success: false, error: e.message };
       });
   },

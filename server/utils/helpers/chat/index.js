@@ -445,6 +445,8 @@ function fillSourceWindow({
   searchResults = [], // Sources from similarity search
   history = [], // Raw history
   filterIdentifiers = [], // pinned document sources
+  includeIdentifiers = [], // QueryPilot @doc: only these documents may be backfilled
+  excludeIdentifiers = [], // QueryPilot -@doc: these documents may never be backfilled
 } = {}) {
   const sources = [...searchResults];
 
@@ -486,6 +488,11 @@ function fillSourceWindow({
     const validSources = chatSources.filter((source) => {
       return (
         filterIdentifiers.includes(sourceIdentifier(source)) == false && // source cannot be in current pins
+        // QueryPilot: earlier answers must not bring back documents the
+        // current @doc / -@doc filters leave out.
+        (includeIdentifiers.length === 0 ||
+          includeIdentifiers.includes(sourceIdentifier(source))) &&
+        excludeIdentifiers.includes(sourceIdentifier(source)) == false &&
         source.hasOwnProperty("text") // source has a valid text property we can use
       );
     });

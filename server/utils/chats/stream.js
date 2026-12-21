@@ -244,8 +244,43 @@ async function streamChatWithWorkspace(
         break; // Stop on error
       }
       
-      results.sources.forEach(source => uniqueSources.set(sourceIdentifier(source), source));
-      results.contextTexts.forEach(text => allContextTexts.add(text));
+      // Key each chunk by document AND text. Keying by document alone kept only
+      // one chunk per document, which dropped useful text and forced the
+      // history backfill to top up the context on almost every question.
+      results.sources.forEach((source) =>
+        uniqueSources.set(`${sourceIdentifier(source)}::${source.text}`, source)
+      );
+      results.contextTexts.forEach((text) => allContextTexts.add(text));
+    }
+
+    // QueryPilot: when several documents are tagged with @doc, make sure each
+    // one contributes at least one chunk, so a document that mentions the
+    // topic less often is not crowded out by another (e.g. two notice periods).
+    if (!vectorSearchResults.message && includeDocIdentifiers.length > 1) {
+      const covered = new Set(
+        Array.from(uniqueSources.values()).map((source) =>
+          sourceIdentifier(source)
+        )
+      );
+      for (const identifier of includeDocIdentifiers) {
+        if (covered.has(identifier)) continue;
+        const extra = await VectorDb.performSimilaritySearch({
+          namespace: workspace.slug,
+          input: updatedMessage,
+          LLMConnector,
+          similarityThreshold: workspace?.similarityThreshold,
+          topN: 2,
+          filterIdentifiers: pinnedDocIdentifiers,
+          includeIdentifiers: [identifier],
+          excludeIdentifiers: excludeDocIdentifiers,
+          rerank: false,
+        });
+        if (extra.message) continue;
+        extra.sources.forEach((source) =>
+          uniqueSources.set(`${sourceIdentifier(source)}::${source.text}`, source)
+        );
+        extra.contextTexts.forEach((text) => allContextTexts.add(text));
+      }
     }
     
     if (!vectorSearchResults.message) {
@@ -273,6 +308,8 @@ async function streamChatWithWorkspace(
     searchResults: vectorSearchResults.sources,
     history: rawHistory,
     filterIdentifiers: pinnedDocIdentifiers,
+    includeIdentifiers: includeDocIdentifiers,
+    excludeIdentifiers: excludeDocIdentifiers,
   });
 
   // Why does contextTexts get all the info, but sources only get current search?
@@ -344,6 +381,17 @@ async function streamChatWithWorkspace(
       rawHistory,
       summary,
     }));
+
+  // QueryPilot: when the context comes from more than one document, ask the
+  // model to report each document's answer instead of picking just one.
+  const contextDocCount = new Set(
+    sources.map((source) => sourceIdentifier(source))
+  ).size;
+  if (contextDocCount > 1) {
+    systemPrompt += `
+
+When the context contains information from more than one document, check every document. If different documents give different answers, list each answer separately and name the document it comes from (for example: "HR Policy: 60 days; Vendor Contract: 30 days"). Do not choose only one answer when the documents differ.`;
+  }
 
 
   const messages = await LLMConnector.compressMessages(

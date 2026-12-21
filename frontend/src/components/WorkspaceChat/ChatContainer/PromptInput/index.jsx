@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { docDisplayName } from "@/utils/docDisplayName";
 import debounce from "lodash.debounce";
 import { ArrowUp, At, X } from "@phosphor-icons/react";
 import StopGenerationButton from "./StopGenerationButton";
@@ -663,12 +664,7 @@ function DocFilterManager({ docFilters, setDocFilters }) {
     }));
   };
 
-  const getDisplayName = (docpath) => {
-    if (docpath.endsWith('/')) {
-      return docpath.slice(0, -1).split('/').pop() + ' (Folder)';
-    }
-    return docpath.split('/').pop();
-  };
+  const getDisplayName = (docpath) => docDisplayName(docpath);
 
   return (
     <div className="flex flex-nowrap gap-2 mt-2 mb-2 overflow-x-auto no-scroll shrink-0">

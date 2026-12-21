@@ -1,4 +1,5 @@
 import React, { memo, useLayoutEffect, useRef, useState } from "react";
+import { docDisplayName } from "@/utils/docDisplayName";
 import { Info, Warning } from "@phosphor-icons/react";
 import Actions from "./Actions";
 import DiagnosticsButton from "./Actions/DiagnosticsModal";
@@ -402,12 +403,7 @@ function DocFilterChips({ includeDocuments, excludeDocuments }) {
     return null;
   }
 
-  const getDisplayName = (docpath) => {
-    if (docpath.endsWith("/")) {
-      return docpath.slice(0, -1).split("/").pop() + " (Folder)";
-    }
-    return docpath.split("/").pop();
-  };
+  const getDisplayName = (docpath) => docDisplayName(docpath);
 
   return (
     <div className="flex flex-nowrap gap-2 mt-3 overflow-x-auto no-scroll shrink-0">
