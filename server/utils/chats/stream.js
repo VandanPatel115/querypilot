@@ -435,6 +435,9 @@ Refer to documents by their names only. Never mention context numbers such as "C
     const known = new Set(
       sources.map((source) => `${sourceIdentifier(source)}::${source.text}`)
     );
+    for (const text of findings.extraContextTexts || []) {
+      if (!contextTexts.includes(text)) contextTexts.push(text);
+    }
     for (const source of findings.extraSources || []) {
       const key = `${sourceIdentifier(source)}::${source.text}`;
       if (known.has(key)) continue;
@@ -447,7 +450,7 @@ Refer to documents by their names only. Never mention context numbers such as "C
 Findings from each tagged document (each was checked on its own):
 ${findings.map((f) => `- ${f.title}: ${f.answer}`).join("\n")}
 
-Your answer must include every finding above that is not "NOT_FOUND", each with its document name. If a document's finding is "NOT_FOUND", say that document does not cover the question.`;
+These findings were made by reading each document carefully and are reliable. Build your answer from them: include every finding that is not "NOT_FOUND", each with its document name exactly as written above. Never say a document or the context does not mention something that a finding answers. Only if a document's finding is "NOT_FOUND", say that document does not cover the question.`;
     }
   }
 
@@ -623,6 +626,7 @@ async function perDocumentFindings({
   };
   sources.forEach(addSource);
   const extraSources = [];
+  const extraContextTexts = [];
 
   // Search each tagged document on its own. The shared search can leave a
   // document with one weak chunk (e.g. a contents page), which made its
@@ -631,11 +635,15 @@ async function perDocumentFindings({
     for (const identifier of includeDocIdentifiers) {
       try {
         const result = await search(identifier);
-        if (!result?.message)
+        if (!result?.message) {
           (result?.sources || []).forEach((source) => {
             addSource(source);
             extraSources.push(source);
           });
+          (result?.contextTexts || []).forEach((text) =>
+            extraContextTexts.push(text)
+          );
+        }
       } catch (e) {
         console.log(`[perDocumentFindings] search failed: ${e.message}`);
       }
@@ -677,11 +685,13 @@ async function perDocumentFindings({
       // Thinking models put their reasoning in <think> tags; keep the answer only.
       const answer = raw.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "").trim();
       if (answer) findings.push({ title: label, answer });
+      console.log(`[perDocumentFindings] ${label}: ${answer.slice(0, 200)}`);
     } catch (e) {
       console.log(`[perDocumentFindings] ${label}: ${e.message}`);
     }
   }
   findings.extraSources = extraSources;
+  findings.extraContextTexts = extraContextTexts;
   return findings;
 }
 
