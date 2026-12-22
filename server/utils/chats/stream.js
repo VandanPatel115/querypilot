@@ -499,6 +499,13 @@ When the context contains information from more than one document, check every d
     });
   }
 
+  // QueryPilot: mark which sources the answer actually used and the matching
+  // sentences, so citations can show just those and highlight the lines.
+  if (completeText?.length > 0 && sources.length > 0) {
+    const { annotateSourcesWithAnswer } = require("../helpers/chat");
+    sources = annotateSourcesWithAnswer(sources, completeText);
+  }
+
   if (completeText?.length > 0) {
     const completedChat = {
       workspaceId: workspace.id,
@@ -528,6 +535,7 @@ When the context contains information from more than one document, check every d
       error: false,
       chatId: savedChat?.id,
       metrics,
+      sources,
     });
     return;
   }

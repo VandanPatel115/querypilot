@@ -317,7 +317,19 @@ async function purgeSourceDocument(filename = null) {
   try {
     if (filePath.endsWith(".json")) {
       const fileContent = JSON.parse(fs.readFileSync(filePath, "utf8"));
-      if (fileContent.title) {
+      // Originals are stored under the unique upload name the url points at.
+      const urlPath =
+        typeof fileContent.url === "string" && fileContent.url.startsWith("file://")
+          ? fileContent.url.replace("file://", "")
+          : null;
+      const uniqueCandidate = urlPath
+        ? path.resolve(path.dirname(filePath), path.basename(urlPath))
+        : null;
+      if (uniqueCandidate && fs.existsSync(uniqueCandidate)) {
+        originalFilename = path.basename(urlPath);
+        backupFilePath = uniqueCandidate;
+      } else if (fileContent.title) {
+        // Older uploads were stored under their real name.
         originalFilename = fileContent.title;
         backupFilePath = path.resolve(path.dirname(filePath), path.basename(fileContent.title));
       }
@@ -328,7 +340,12 @@ async function purgeSourceDocument(filename = null) {
   fs.rmSync(filePath);
 
   // Immediately delete the original backup file if it exists.
-  if (backupFilePath && fs.existsSync(backupFilePath)) {
+  if (
+    backupFilePath &&
+    isWithin(documentsPath, backupFilePath) &&
+    fs.existsSync(backupFilePath) &&
+    !backupFilePath.endsWith(".json")
+  ) {
     try {
       console.log(`Purging original backup file: ${originalFilename}`);
       fs.rmSync(backupFilePath);

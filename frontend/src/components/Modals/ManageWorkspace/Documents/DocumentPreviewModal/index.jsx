@@ -69,7 +69,11 @@ export default function DocumentPreviewModal({
   const views = [
     rawXmlOriginal && {
       mode: "xml",
-      label: isDocx ? "Native (Word XML)" : "Native content",
+      label: isDocx
+        ? "Native (Word XML)"
+        : name.includes(".pdf")
+          ? "Native (text by page)"
+          : "Native content",
     },
     rawXml && {
       mode: "html",

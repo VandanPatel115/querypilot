@@ -161,6 +161,9 @@ async function asPdf({
     }
   }
 
+  // QueryPilot: keep the text of each page with its page number, shown as the
+  // "native" stage in Document Preview.
+  const pagesWithNumbers = [];
   for (const doc of docs) {
     console.log(
       `-- Parsing content from pg ${
@@ -169,6 +172,9 @@ async function asPdf({
     );
     if (!doc.pageContent || !doc.pageContent.length) continue;
     pageContent.push(doc.pageContent);
+    pagesWithNumbers.push(
+      `----- Page ${doc.metadata?.loc?.pageNumber || pagesWithNumbers.length + 1} -----\n${doc.pageContent}`
+    );
   }
 
   let visionImagesBase64 = [];
@@ -214,6 +220,7 @@ async function asPdf({
     wordCount: content ? content.split(" ").length : 0,
     pageContent: content,
     token_count_estimate: content ? tokenizeString(content) : 0,
+    rawXmlContent: pagesWithNumbers.join("\n\n"),
   };
 
   const document = writeToServerDocuments({

@@ -55,27 +55,45 @@ const Document = {
       sourceUrl = sourceUrlOrOptions;
     }
 
+    // QueryPilot: the server checks the user can open this workspace and that
+    // the document belongs to it. Citations live on /workspace/<slug>/... pages.
+    const workspaceSlug =
+      (typeof sourceUrlOrOptions === "object" &&
+        sourceUrlOrOptions?.workspaceSlug) ||
+      window.location.pathname.match(/\/workspace\/([^/]+)/)?.[1] ||
+      "";
+
     const params = new URLSearchParams();
     if (sourceUrl) params.append("sourceUrl", sourceUrl);
     if (docTitle) params.append("docTitle", docTitle);
+    if (workspaceSlug) params.append("workspaceSlug", workspaceSlug);
 
     return fetch(`${API_BASE}/document/original?${params.toString()}`, {
       method: "GET",
       headers: baseHeaders(),
     })
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to download original file. It may have been deleted.");
-        // Get the filename from the Content-Disposition header if possible
-        const contentDisposition = res.headers.get('Content-Disposition');
-        let filename = 'downloaded_file';
-        if (contentDisposition && contentDisposition.indexOf('attachment') !== -1) {
-            const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
-            const matches = filenameRegex.exec(contentDisposition);
-            if (matches != null && matches[1]) { 
-                filename = matches[1].replace(/['"]/g, '');
-            }
+      .then(async (res) => {
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(
+            body?.error ||
+              "The original file is no longer available. It may have been deleted or re-uploaded."
+          );
         }
-        return res.blob().then(blob => ({ blob, filename }));
+        // Get the filename from the Content-Disposition header if possible
+        const contentDisposition = res.headers.get("Content-Disposition");
+        let filename = "downloaded_file";
+        if (
+          contentDisposition &&
+          contentDisposition.indexOf("attachment") !== -1
+        ) {
+          const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+          const matches = filenameRegex.exec(contentDisposition);
+          if (matches != null && matches[1]) {
+            filename = matches[1].replace(/['"]/g, "");
+          }
+        }
+        return res.blob().then((blob) => ({ blob, filename }));
       })
       .then(({ blob, filename }) => {
         const url = window.URL.createObjectURL(blob);
@@ -93,7 +111,8 @@ const Document = {
         try {
           const { default: showToast } = await import("@/utils/toast");
           showToast(
-            "The original file is no longer available. It may have been deleted or re-uploaded.",
+            e?.message ||
+              "The original file is no longer available. It may have been deleted or re-uploaded.",
             "error",
             { clear: true }
           );

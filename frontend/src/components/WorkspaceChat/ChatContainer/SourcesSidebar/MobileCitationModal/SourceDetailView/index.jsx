@@ -3,7 +3,10 @@ import { CaretLeft, Info, X } from "@phosphor-icons/react";
 import { decode as HTMLDecode } from "he";
 import truncate from "truncate";
 import { useTranslation } from "react-i18next";
-import { omitChunkHeader } from "../../../ChatHistory/Citation";
+import {
+  omitChunkHeader,
+  HighlightedText,
+} from "../../../ChatHistory/Citation";
 import { toPercentString } from "@/utils/numbers";
 
 export default function SourceDetailView({ source, onBack, onClose }) {
@@ -46,11 +49,14 @@ export default function SourceDetailView({ source, onBack, onClose }) {
         </button>
       </div>
       <div className="flex flex-col overflow-y-auto no-scroll">
-        {source.chunks.map(({ text, score }, idx) => (
+        {source.chunks.map(({ text, score, highlights }, idx) => (
           <Fragment key={idx}>
             <div className="flex flex-col gap-y-1 py-4">
               <p className="text-sm leading-[20px] text-white light:text-slate-900">
-                {HTMLDecode(omitChunkHeader(text))}
+                <HighlightedText
+                  text={HTMLDecode(omitChunkHeader(text))}
+                  highlights={highlights}
+                />
               </p>
               {!!score && (
                 <div className="flex items-center text-xs text-white/60 light:text-slate-500 gap-x-1">

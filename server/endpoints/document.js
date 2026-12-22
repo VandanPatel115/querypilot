@@ -7,7 +7,8 @@ const {
   isWithin,
   fileData,
 } = require("../utils/files");
-const { reqBody } = require("../utils/http");
+const { reqBody, userFromSession, multiUserMode } = require("../utils/http");
+const { Workspace } = require("../models/workspace");
 const {
   flexPermissionValid,
   flexUserRoleValid,
@@ -165,72 +166,119 @@ function documentEndpoints(app) {
     [validatedRequest, flexUserRoleValid([ROLES.all])],
     async (request, response) => {
       try {
-        const { sourceUrl = "", docTitle = "" } = request.query;
-        if (!sourceUrl && !docTitle) {
-          response.status(400).json({ success: false, error: "Missing sourceUrl or docTitle" });
+        const {
+          sourceUrl = "",
+          docTitle = "",
+          workspaceSlug = "",
+        } = request.query;
+        if (!workspaceSlug || (!sourceUrl && !docTitle)) {
+          response.status(400).json({
+            success: false,
+            error: "Missing workspace or document details",
+          });
           return;
         }
+
+        // Access check: the user must be able to open this workspace. In
+        // single-user mode there is no user, so the workspace only has to exist.
+        const user = await userFromSession(request, response);
+        const workspace = multiUserMode(response)
+          ? await Workspace.getWithUser(user, { slug: String(workspaceSlug) })
+          : await Workspace.get({ slug: String(workspaceSlug) });
+        if (!workspace) {
+          response.status(403).json({
+            success: false,
+            error: "You do not have access to this workspace.",
+          });
+          return;
+        }
+
+        // The document must belong to that workspace. Match on its url first
+        // (unique per upload), then on its title.
+        const workspaceDocs = await Document.forWorkspace(workspace.id);
+        const parsed = workspaceDocs.map((doc) => {
+          let meta = {};
+          try {
+            meta = JSON.parse(doc.metadata || "{}");
+          } catch {}
+          return { doc, meta };
+        });
+        const match =
+          (sourceUrl && parsed.find(({ meta }) => meta.url === sourceUrl)) ||
+          (docTitle && parsed.find(({ meta }) => meta.title === docTitle));
+        if (!match) {
+          response.status(404).json({
+            success: false,
+            error: "This document is no longer in the workspace.",
+          });
+          return;
+        }
+
+        const folderPath = path.resolve(
+          documentsPath,
+          normalizePath(path.dirname(match.doc.docpath))
+        );
+        if (!isWithin(documentsPath, folderPath) || !fs.existsSync(folderPath)) {
+          response.status(404).json({
+            success: false,
+            error: "Original file not found. It may have been deleted.",
+          });
+          return;
+        }
+
+        const isDerived = (name) => /\.(json|md|txt)$/i.test(name);
+        const candidates = [];
+        // 1. The unique upload name the document's url points at.
+        if (
+          typeof match.meta.url === "string" &&
+          match.meta.url.startsWith("file://")
+        )
+          candidates.push(path.basename(match.meta.url.replace("file://", "")));
+        // 2. Older uploads stored under their real name.
+        if (match.meta.title) candidates.push(path.basename(match.meta.title));
 
         let targetFilePath = null;
-
-        // 1. Try finding by docTitle if provided
-        if (docTitle) {
-          const cleanTitle = path.basename(docTitle.trim());
-          const candidateInCustom = path.resolve(documentsPath, "custom-documents", cleanTitle);
-          if (fs.existsSync(candidateInCustom) && isWithin(documentsPath, candidateInCustom)) {
-            targetFilePath = candidateInCustom;
-          } else {
-            // Search across subfolders in documentsPath
-            for (const folder of fs.readdirSync(documentsPath)) {
-              const fullFolder = path.resolve(documentsPath, folder);
-              if (fs.existsSync(fullFolder) && fs.lstatSync(fullFolder).isDirectory()) {
-                const checkFile = path.resolve(fullFolder, cleanTitle);
-                if (fs.existsSync(checkFile) && isWithin(documentsPath, checkFile)) {
-                  targetFilePath = checkFile;
-                  break;
-                }
-              }
-            }
+        for (const name of candidates) {
+          const candidate = path.resolve(folderPath, name);
+          if (
+            !isDerived(name) &&
+            isWithin(documentsPath, candidate) &&
+            fs.existsSync(candidate)
+          ) {
+            targetFilePath = candidate;
+            break;
           }
         }
-
-        // 2. If not found by docTitle, resolve using sourceUrl
-        if (!targetFilePath && sourceUrl) {
-          let parsedPath = sourceUrl;
-          if (sourceUrl.startsWith("file://")) {
-            parsedPath = sourceUrl.replace("file://", "");
-          }
-          
-          if (parsedPath.includes("/collector/hotdir/")) {
-            const filename = path.basename(parsedPath);
-            parsedPath = path.resolve(documentsPath, "custom-documents", filename);
-          } else if (!path.isAbsolute(parsedPath)) {
-            parsedPath = path.resolve(documentsPath, normalizePath(parsedPath));
-          }
-
-          const folderPath = path.dirname(parsedPath);
-          if (isWithin(path.resolve(documentsPath), path.resolve(folderPath)) && fs.existsSync(folderPath)) {
-            if (parsedPath.endsWith(".txt") || parsedPath.endsWith(".json") || parsedPath.endsWith(".md")) {
-              const filesInDir = fs.readdirSync(folderPath);
-              const originalFile = filesInDir.find(f => !f.endsWith(".json") && !f.endsWith(".md") && !f.endsWith(".txt"));
-              if (originalFile) {
-                targetFilePath = path.join(folderPath, originalFile);
-              }
-            } else if (fs.existsSync(parsedPath)) {
-              targetFilePath = parsedPath;
-            }
-          }
+        // 3. Spreadsheets keep each sheet as its own document in a folder of
+        //    its own; the original is the one non-derived file in that folder.
+        if (!targetFilePath && match.doc.docpath.split("/")[0] !== "custom-documents") {
+          const original = fs
+            .readdirSync(folderPath)
+            .find((name) => !isDerived(name));
+          if (original) targetFilePath = path.resolve(folderPath, original);
         }
 
-        if (!targetFilePath || !fs.existsSync(targetFilePath)) {
-          response.status(404).json({ success: false, error: "Original file not found. It may have been deleted by the system." });
+        if (!targetFilePath) {
+          response.status(404).json({
+            success: false,
+            error: "Original file not found. It may have been deleted.",
+          });
           return;
         }
 
-        response.download(targetFilePath, path.basename(targetFilePath));
+        // Download with the real file name, never the internal one.
+        const realName = path.basename(
+          String(match.meta.title || path.basename(targetFilePath)).replace(
+            / - Sheet:.*$/,
+            ""
+          )
+        );
+        response.download(targetFilePath, realName);
       } catch (e) {
         console.error("Error downloading original file:", e);
-        response.status(500).json({ success: false, error: "Failed to download original file" });
+        response
+          .status(500)
+          .json({ success: false, error: "Failed to download original file" });
       }
     }
   );

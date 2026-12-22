@@ -134,7 +134,15 @@ const Document = {
       }
 
       const docId = uuidv4();
-      const { pageContent: _pageContent, ...metadata } = data;
+      // QueryPilot: the preview-only copies (Word XML, PDF pages, raw CSV) stay
+      // in the document file; storing them in the database would make every
+      // workspace load carry whole documents.
+      const {
+        pageContent: _pageContent,
+        rawXmlContent: _rawXmlContent,
+        preProcessedContent: _preProcessedContent,
+        ...metadata
+      } = data;
       const newDoc = {
         docId,
         filename,

@@ -148,6 +148,9 @@ export default function handleChat(
           pending: false,
           chatId,
           metrics,
+          // QueryPilot: the final message carries sources marked with which
+          // ones the answer used, plus the matching sentences.
+          ...(sources.length > 0 ? { sources } : {}),
         };
 
         _chatHistory[chatIdx - 1] = { ..._chatHistory[chatIdx - 1], chatId }; // update prompt with chatID

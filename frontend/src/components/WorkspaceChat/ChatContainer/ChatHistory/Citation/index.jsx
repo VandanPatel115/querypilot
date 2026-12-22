@@ -109,22 +109,61 @@ export function SourceTypeCircle({
 }
 
 export function combineLikeSources(sources) {
+  // QueryPilot: when the server marked which sources the answer used, show
+  // only those. Older messages (or answers nothing matched) show everything.
+  const anyUsed = sources.some((source) => source.used === true);
+  const shown = anyUsed ? sources.filter((source) => source.used) : sources;
+
   const combined = {};
-  sources.forEach((source) => {
-    const { id, title, text, chunkSource = "", score = null, url = "" } = source;
+  shown.forEach((source) => {
+    const {
+      id,
+      title,
+      text,
+      chunkSource = "",
+      score = null,
+      url = "",
+      highlights = source.highlight ? [source.highlight] : [],
+    } = source;
+    const chunk = { id, text, chunkSource, score, url, highlights };
     if (combined.hasOwnProperty(title)) {
-      combined[title].chunks.push({ id, text, chunkSource, score, url });
+      combined[title].chunks.push(chunk);
       combined[title].references += 1;
     } else {
       combined[title] = {
         title,
         url,
-        chunks: [{ id, text, chunkSource, score, url }],
+        chunks: [chunk],
         references: 1,
       };
     }
   });
   return Object.values(combined);
+}
+
+/**
+ * QueryPilot: render chunk text with the answer's matching sentences marked.
+ * Each highlight is a sentence copied exactly from the chunk.
+ */
+export function HighlightedText({ text = "", highlights = [] }) {
+  const marks = (highlights || []).filter(
+    (h) => h && h.length > 3 && text.includes(h)
+  );
+  if (marks.length === 0) return text;
+  const escaped = marks.map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const parts = text.split(new RegExp(`(${escaped.join("|")})`, "g"));
+  return parts.map((part, idx) =>
+    marks.includes(part) ? (
+      <mark
+        key={idx}
+        className="bg-yellow-300/30 light:bg-yellow-200 text-inherit rounded px-0.5"
+      >
+        {part}
+      </mark>
+    ) : (
+      <Fragment key={idx}>{part}</Fragment>
+    )
+  );
 }
 
 export default function Citations({ sources = [] }) {
@@ -245,12 +284,15 @@ export function CitationDetailModal({ source, onClose }) {
             Download Original Document
           </button>
         )}
-        {chunks.map(({ text, score }, idx) => (
+        {chunks.map(({ text, score, highlights }, idx) => (
           <Fragment key={idx}>
             <div className="text-zinc-100 light:text-slate-900">
               <div className="flex flex-col w-full justify-start gap-y-1">
                 <p className="text-zinc-100 light:text-slate-900 whitespace-pre-line">
-                  {HTMLDecode(omitChunkHeader(text))}
+                  <HighlightedText
+                    text={HTMLDecode(omitChunkHeader(text))}
+                    highlights={highlights}
+                  />
                 </p>
 
                 {!!score && (

@@ -111,11 +111,10 @@ async function processSingleFile(targetFilename, options = {}, metadata = {}) {
       const folderPath = path.resolve(documentsFolder, path.dirname(firstDocLocation));
 
       if (fs.existsSync(folderPath) && fs.existsSync(backupFilePath)) {
-        // Save under the user-facing name so "Download original" can find it by title.
-        const originalName = options.originalFilename
-          ? path.basename(normalizePath(options.originalFilename))
-          : path.basename(fullFilePath);
-        const originalFileDest = path.resolve(folderPath, originalName);
+        // Save under the unique upload name (the document's url points at it),
+        // so two different files with the same name never overwrite each
+        // other. Downloads still use the real file name.
+        const originalFileDest = path.resolve(folderPath, path.basename(fullFilePath));
         fs.copyFileSync(backupFilePath, originalFileDest);
       }
     }

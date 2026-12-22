@@ -547,7 +547,77 @@ function diversifySources(sources = [], limit = 4, identify = (s) => s.title) {
   return selected;
 }
 
+
+const STOP_WORDS = new Set(
+  "the a an and or of to in on for is are was were be by with as at from that this it its which who what when where how does do did has have had not no can will shall may must than then into per any all each other such their there these those about over under also only your you our we they he she his her them".split(
+    " "
+  )
+);
+
+function answerTokens(text = "") {
+  return (String(text).toLowerCase().match(/[a-z0-9][a-z0-9.,\-]*[a-z0-9]|[a-z0-9]/g) || [])
+    .map((t) => t.replace(/[.,]+$/, ""))
+    .filter((t) => t && !STOP_WORDS.has(t) && (t.length > 2 || /\d/.test(t)));
+}
+
+/**
+ * QueryPilot: work out which retrieved chunks the answer actually used, and
+ * the sentence in each that best matches the answer, by comparing words and
+ * numbers. No extra AI call, so it works the same with any model.
+ * Each source gets `used` (true/false) and, when used, `highlights` (up to 3
+ * sentences copied exactly from the chunk; `highlight` is the first). If nothing clears the bar, all sources are
+ * left unmarked so the screen falls back to showing every source.
+ * @param {Object[]} sources - chunks given to the AI (each with `text`)
+ * @param {string} answer - the AI's final answer
+ * @returns {Object[]} copies of the sources with `used` and `highlight`
+ */
+function annotateSourcesWithAnswer(sources = [], answer = "") {
+  const answerSet = new Set(answerTokens(answer));
+  const answerNumbers = new Set(
+    [...answerSet].filter((t) => /\d/.test(t)).map((t) => t.replace(/,/g, ""))
+  );
+  if (answerSet.size === 0) return sources;
+
+  const annotated = sources.map((source) => {
+    const body = String(source.text || "")
+      .replace(/<document_metadata>[\s\S]*?<\/document_metadata>/g, "")
+      .trim();
+    const sentences = body
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 3);
+
+    const scored = [];
+    for (const sentence of sentences) {
+      const tokens = [...new Set(answerTokens(sentence))];
+      if (tokens.length === 0) continue;
+      const shared = tokens.filter((t) => answerSet.has(t));
+      const sharedNumbers = shared.filter((t) =>
+        answerNumbers.has(t.replace(/,/g, ""))
+      ).length;
+      // Shared words, with numbers counting extra: "30" or "3,50,000" in both
+      // the answer and the sentence is strong evidence the sentence was used.
+      const score = shared.length + sharedNumbers * 2;
+      const enough = sharedNumbers > 0 ? shared.length >= 2 : shared.length >= 3;
+      if (enough) scored.push({ score, sentence });
+    }
+
+    if (scored.length === 0) return { ...source, used: false };
+    // Keep every sentence that is nearly as good as the best one (up to 3),
+    // in document order, e.g. both "60 days" and "90 days for M3" lines.
+    const top = Math.max(...scored.map((s) => s.score));
+    const highlights = scored
+      .filter((s) => s.score >= top * 0.6)
+      .slice(0, 3)
+      .map((s) => s.sentence);
+    return { ...source, used: true, highlight: highlights[0], highlights };
+  });
+
+  return annotated.some((s) => s.used) ? annotated : sources;
+}
+
 module.exports = {
+  annotateSourcesWithAnswer,
   diversifySources,
   messageArrayCompressor,
   messageStringCompressor,
