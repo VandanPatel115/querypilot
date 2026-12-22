@@ -411,6 +411,10 @@ Refer to documents by their names only. Never mention context numbers such as "C
   // QueryPilot: with two or more tagged documents, ask about each document on
   // its own first. A small model reliably answers from one document at a
   // time, then only has to combine the findings in its final answer.
+  // Kept with the question (not the system prompt): when a long prompt is
+  // too big for the model, the system prompt is trimmed first and these
+  // findings were being cut out.
+  let findingsNote = "";
   if (includeDocIdentifiers.length > 1) {
     const findings = await perDocumentFindings({
       LLMConnector,
@@ -435,9 +439,10 @@ Refer to documents by their names only. Never mention context numbers such as "C
     const known = new Set(
       sources.map((source) => `${sourceIdentifier(source)}::${source.text}`)
     );
-    for (const text of findings.extraContextTexts || []) {
-      if (!contextTexts.includes(text)) contextTexts.push(text);
-    }
+    const extraTexts = (findings.extraContextTexts || []).filter(
+      (text) => !contextTexts.includes(text)
+    );
+    contextTexts = [...extraTexts, ...contextTexts];
     for (const source of findings.extraSources || []) {
       const key = `${sourceIdentifier(source)}::${source.text}`;
       if (known.has(key)) continue;
@@ -445,12 +450,13 @@ Refer to documents by their names only. Never mention context numbers such as "C
       sources.push(source);
     }
     if (findings.length > 0) {
-      systemPrompt += `
-
-Findings from each tagged document (each was checked on its own):
+      findingsNote = `Findings from each tagged document (each was checked on its own):
 ${findings.map((f) => `- ${f.title}: ${f.answer}`).join("\n")}
 
 These findings were made by reading each document carefully and are reliable. Build your answer from them: include every finding that is not "NOT_FOUND", each with its document name exactly as written above. Never say a document or the context does not mention something that a finding answers. Only if a document's finding is "NOT_FOUND", say that document does not cover the question.`;
+      console.log(
+        `[perDocumentFindings] ${findings.length} findings added to the question`
+      );
     }
   }
 
@@ -469,7 +475,9 @@ When the context contains information from more than one document, check every d
   const messages = await LLMConnector.compressMessages(
     {
       systemPrompt,
-      userPrompt: updatedMessage,
+      userPrompt: findingsNote
+        ? `${findingsNote}\n\nQuestion: ${updatedMessage}`
+        : updatedMessage,
       contextTexts,
       chatHistory,
       attachments,
