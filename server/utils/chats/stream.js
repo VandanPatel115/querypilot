@@ -417,7 +417,30 @@ Refer to documents by their names only. Never mention context numbers such as "C
       question: updatedMessage,
       sources,
       includeDocIdentifiers,
+      search: (identifier) =>
+        VectorDb.performSimilaritySearch({
+          namespace: workspace.slug,
+          input: updatedMessage,
+          LLMConnector,
+          similarityThreshold: workspace?.similarityThreshold,
+          topN: Math.max(4, workspace?.topN || 4),
+          filterIdentifiers: pinnedDocIdentifiers,
+          includeIdentifiers: [identifier],
+          excludeIdentifiers: excludeDocIdentifiers,
+          rerank: false,
+        }),
     });
+    // Keep the chunks each document's own search found, so citations can
+    // point at them too.
+    const known = new Set(
+      sources.map((source) => `${sourceIdentifier(source)}::${source.text}`)
+    );
+    for (const source of findings.extraSources || []) {
+      const key = `${sourceIdentifier(source)}::${source.text}`;
+      if (known.has(key)) continue;
+      known.add(key);
+      sources.push(source);
+    }
     if (findings.length > 0) {
       systemPrompt += `
 
@@ -586,40 +609,79 @@ async function perDocumentFindings({
   question,
   sources = [],
   includeDocIdentifiers = [],
+  search = null,
 }) {
   const groups = new Map();
-  for (const source of sources) {
+  const addSource = (source) => {
     const id = sourceIdentifier(source);
-    if (!includeDocIdentifiers.includes(id)) continue;
+    if (!includeDocIdentifiers.includes(id)) return;
     if (!groups.has(id))
       groups.set(id, { title: source.title || "Document", texts: [] });
-    groups.get(id).texts.push(source.text);
+    const group = groups.get(id);
+    if (source.text && !group.texts.includes(source.text))
+      group.texts.push(source.text);
+  };
+  sources.forEach(addSource);
+  const extraSources = [];
+
+  // Search each tagged document on its own. The shared search can leave a
+  // document with one weak chunk (e.g. a contents page), which made its
+  // finding NOT_FOUND even when the document does answer the question.
+  if (typeof search === "function") {
+    for (const identifier of includeDocIdentifiers) {
+      try {
+        const result = await search(identifier);
+        if (!result?.message)
+          (result?.sources || []).forEach((source) => {
+            addSource(source);
+            extraSources.push(source);
+          });
+      } catch (e) {
+        console.log(`[perDocumentFindings] search failed: ${e.message}`);
+      }
+    }
   }
 
+  // Two tagged documents can share a name (two "HR-Policy.docx" uploads).
+  // Number them so neither the model nor the reader mixes them up.
+  const groupList = Array.from(groups.values());
+  const titleCount = {};
+  groupList.forEach(({ title }) => (titleCount[title] = (titleCount[title] || 0) + 1));
+  const seen = {};
+  groupList.forEach((group) => {
+    if (titleCount[group.title] > 1) {
+      seen[group.title] = (seen[group.title] || 0) + 1;
+      group.label = `${group.title} (#${seen[group.title]})`;
+    } else group.label = group.title;
+  });
+
   const findings = [];
-  for (const { title, texts } of groups.values()) {
+  for (const { label, texts } of groupList) {
     try {
       const result = await LLMConnector.getChatCompletion(
         [
           {
             role: "system",
             content:
-              'Answer the question using only the document text provided. Reply in one or two short sentences. If the text does not answer the question, reply exactly: NOT_FOUND',
+              "Answer the question using only the document text provided. The question may have several parts: answer every part this document covers and ignore the parts it does not. Reply in one to three short sentences. If the text answers no part of the question, reply exactly: NOT_FOUND",
           },
           {
             role: "user",
-            content: `Document: ${title}\n\n${texts.join("\n\n")}\n\nQuestion: ${question}`,
+            content: `Document: ${label}\n\n${texts.join("\n\n")}\n\nQuestion: ${question}`,
           },
         ],
         { temperature: 0 }
       );
-      const answer =
+      const raw =
         typeof result === "string" ? result : result?.textResponse || "";
-      if (answer.trim()) findings.push({ title, answer: answer.trim() });
+      // Thinking models put their reasoning in <think> tags; keep the answer only.
+      const answer = raw.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "").trim();
+      if (answer) findings.push({ title: label, answer });
     } catch (e) {
-      console.log(`[perDocumentFindings] ${title}: ${e.message}`);
+      console.log(`[perDocumentFindings] ${label}: ${e.message}`);
     }
   }
+  findings.extraSources = extraSources;
   return findings;
 }
 
