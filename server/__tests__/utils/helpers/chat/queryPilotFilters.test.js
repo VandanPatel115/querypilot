@@ -60,3 +60,12 @@ describe("annotateSourcesWithAnswer", () => {
     expect(out.every((s) => s.used === undefined)).toBe(true);
   });
 });
+
+test("thinking text is ignored when matching", () => {
+  const hr = { title: "HR-Policy.docx", text: "The notice period is 60 days for all confirmed employees." };
+  const emp = { title: "Employee-List.xlsx", text: "Name: Ravi Kumar, Leave Balance (days): 14" };
+  const answer = "<think>The HR policy says the notice period is 60 days for confirmed employees, but the question is about leave.</think>Ravi Kumar's leave balance is 14 days.";
+  const out = annotateSourcesWithAnswer([hr, emp], answer);
+  expect(out.find((s) => s.title === "HR-Policy.docx").used).toBe(false);
+  expect(out.find((s) => s.title === "Employee-List.xlsx").used).toBe(true);
+});

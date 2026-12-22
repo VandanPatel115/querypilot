@@ -572,7 +572,14 @@ function answerTokens(text = "") {
  * @returns {Object[]} copies of the sources with `used` and `highlight`
  */
 function annotateSourcesWithAnswer(sources = [], answer = "") {
-  const answerSet = new Set(answerTokens(answer));
+  // Thinking models (e.g. qwen3) save their reasoning inside <think> tags with
+  // the answer. Match against the visible answer only, or every source the
+  // model merely considered would count as used.
+  const visibleAnswer = String(answer).replace(
+    /<think>[\s\S]*?(?:<\/think>|$)/gi,
+    ""
+  );
+  const answerSet = new Set(answerTokens(visibleAnswer));
   const answerNumbers = new Set(
     [...answerSet].filter((t) => /\d/.test(t)).map((t) => t.replace(/,/g, ""))
   );

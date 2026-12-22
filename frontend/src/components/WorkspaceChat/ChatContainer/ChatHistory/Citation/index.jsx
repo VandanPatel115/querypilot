@@ -126,11 +126,14 @@ export function combineLikeSources(sources) {
       highlights = source.highlight ? [source.highlight] : [],
     } = source;
     const chunk = { id, text, chunkSource, score, url, highlights };
-    if (combined.hasOwnProperty(title)) {
-      combined[title].chunks.push(chunk);
-      combined[title].references += 1;
+    // Group by title AND file, so two different documents that share a name
+    // (e.g. two "HR-Policy.docx" uploads) are listed separately.
+    const key = `${title}::${url}`;
+    if (combined.hasOwnProperty(key)) {
+      combined[key].chunks.push(chunk);
+      combined[key].references += 1;
     } else {
-      combined[title] = {
+      combined[key] = {
         title,
         url,
         chunks: [chunk],
@@ -206,7 +209,7 @@ export default function Citations({ sources = [] }) {
           const customImage = CIRCLE_IMAGES[info.icon];
           return (
             <div
-              key={source.title || idx}
+              key={`${source.title}-${source.url}-${idx}`}
               className={`absolute top-0 size-[22px] rounded-full ${customImage ? "border-none" : "border-2 border-zinc-800 light:border-white"}`}
               style={{ left: `${idx * 17}px`, zIndex: 3 - idx }}
             >
